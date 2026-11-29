@@ -444,6 +444,32 @@ button {
   margin-right: 8px;
 }
 
+.operations-table .operations-track-name {
+  vertical-align: top;
+  padding-top: 14px;
+  min-width: 130px;
+}
+
+.operations-stage-row > th[scope="row"] {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.operations-stage-row.is-track-start > th,
+.operations-stage-row.is-track-start > td {
+  border-top: 1px solid var(--line-strong);
+}
+
+.operations-stage-kind {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.operations-not-applicable {
+  color: var(--muted);
+  background: var(--surface-soft);
+}
+
 .operations-count {
   padding: 5px 8px;
   color: var(--primary);
@@ -645,6 +671,30 @@ button {
 
 .operations-report-facts strong,
 .operations-report-columns p {
+  overflow-wrap: anywhere;
+}
+
+.operations-stage-checks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.operations-stage-checks > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.operations-stage-checks small {
+  color: var(--muted);
+}
+
+.operations-stage-checks strong {
   overflow-wrap: anywhere;
 }
 
@@ -3471,13 +3521,44 @@ button {
     padding: 9px 7px;
   }
 
-  .operations-table thead th:nth-child(2),
-  .operations-table tbody td:nth-child(2),
-  .operations-table thead th:nth-child(5),
-  .operations-table tbody td:nth-child(5),
-  .operations-table thead th:nth-child(6),
-  .operations-table tbody td:nth-child(6) {
+  .operations-table .operations-cell-secondary {
     display: none;
+  }
+
+  .operations-table .operations-track-heading,
+  .operations-table .operations-track-name {
+    display: none;
+  }
+
+  .operations-table .operations-stage-label {
+    min-width: 94px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .operations-table .operations-stage-label::before {
+    display: block;
+    color: var(--muted);
+    content: attr(data-track-name);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .operations-table .operations-count {
+    padding: 4px 2px;
+  }
+
+  .operations-table .operations-rate {
+    display: block;
+    min-width: 0;
+  }
+
+  .operations-table .operations-rate .progress {
+    display: none;
+  }
+
+  .operations-stage-checks {
+    grid-template-columns: 1fr;
   }
 
   .operations-table {

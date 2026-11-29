@@ -1,0 +1,88 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const appElement = { innerHTML: "" };
+const context = {
+  localStorage: { getItem: () => null, setItem: () => {} },
+  document: {
+    body: { classList: { toggle: () => {} } },
+    getElementById: () => appElement,
+    addEventListener: () => {}
+  }
+};
+vm.runInNewContext(`${source}\nglobalThis.testing = {
+  modules: MODULES, state, trackStageOwnModules, operationsProgress,
+  operationsNewlyCompleted, renderOperationsTrackTable
+};`, context);
+
+const { modules, state, trackStageOwnModules, operationsProgress,
+  operationsNewlyCompleted, renderOperationsTrackTable } = context.testing;
+
+function fixture(trackId, completedIds) {
+  return {
+    id: "test-student",
+    name: "테스트 학생",
+    major: "정보컴퓨터공학",
+    grade: 4,
+    targetTrack: trackId,
+    completedModules: completedIds,
+    completedRecords: completedIds.map((moduleId) => {
+      const stage = modules.find((item) => item.id === moduleId).stage;
+      return { moduleId, year: stage === "초급" ? 2024 : stage === "중급" ? 2025 : 2026, semester: "1학기" };
+    })
+  };
+}
+
+test("초급·중급은 각 단계만으로 이수하고 고급은 세 단계를 모두 요구한다", () => {
+  const basic = trackStageOwnModules("cloud", "초급").map((item) => item.id);
+  const middle = trackStageOwnModules("cloud", "중급").map((item) => item.id);
+  const advanced = trackStageOwnModules("cloud", "고급").map((item) => item.id);
+
+  const advancedOnly = fixture("cloud", advanced);
+  assert.equal(operationsProgress(advancedOnly, "고급").status, "progress");
+  assert.ok(operationsProgress(advancedOnly, "고급").rate < 100);
+
+  const basicAndAdvanced = fixture("cloud", [...basic, ...advanced]);
+  assert.equal(operationsProgress(basicAndAdvanced, "초급").status, "completed");
+  assert.equal(operationsProgress(basicAndAdvanced, "중급").status, "not-started");
+  assert.equal(operationsProgress(basicAndAdvanced, "고급").status, "progress");
+
+  const all = fixture("cloud", [...basic, ...middle, ...advanced]);
+  assert.equal(operationsProgress(all, "중급").status, "completed");
+  assert.equal(operationsProgress(all, "고급").status, "completed");
+  assert.equal(operationsProgress(all, "고급").rate, 100);
+});
+
+test("고급 이수 연도는 세 단계 중 마지막 필수 과목 완료 시점이다", () => {
+  const ids = ["초급", "중급", "고급"].flatMap((stage) =>
+    trackStageOwnModules("cloud", stage).map((item) => item.id));
+  const student = fixture("cloud", ids);
+
+  state.dashboardYear = "2025";
+  assert.equal(operationsProgress(student, "고급").status, "progress");
+  assert.equal(operationsNewlyCompleted(student, "고급"), false);
+
+  state.dashboardYear = "2026";
+  assert.equal(operationsNewlyCompleted(student, "고급"), true);
+  state.dashboardYear = "all";
+});
+
+test("융합AI 중급은 두 PBL을 기준으로 삼고 고급은 해당 없음으로 둔다", () => {
+  const middle = trackStageOwnModules("fusion", "중급").map((item) => item.id);
+  assert.deepEqual([...middle].sort(), ["pbl-analysis", "pbl-deep"]);
+  assert.equal(operationsProgress(fixture("fusion", middle.slice(0, 1)), "중급").status, "progress");
+  assert.equal(operationsProgress(fixture("fusion", middle), "중급").status, "completed");
+  assert.equal(operationsProgress(fixture("fusion", middle), "고급"), null);
+});
+
+test("트랙별 현황 표가 단계별 이수와 미개설 단계를 구분한다", () => {
+  const html = renderOperationsTrackTable([fixture("cloud", []), fixture("fusion", [])]);
+  assert.match(html, /data-track="cloud" data-stage="초급" data-status="completed"/);
+  assert.match(html, /data-track="cloud" data-stage="고급" data-status="completed"/);
+  assert.match(html, /융합 AI/);
+  assert.match(html, /해당 단계 과정 없음/);
+});

@@ -372,6 +372,7 @@ const state = {
   stageOverviewDrilldown: null,
   dashboardFocus: null,
   dashboardTrack: "all",
+  dashboardTrackStage: null,
   dashboardTrackStatus: "all",
   dashboardAudience: "outreach",
   dashboardProgram: "pbl-cloud",
@@ -1034,8 +1035,21 @@ function operationsModuleRecords(student, modules) {
   }).map((record) => record.moduleId));
 }
 
+function trackStageOwnModules(trackId, stage) {
+  if (trackId === "fusion" && stage === "중급") {
+    return MODULES.filter((item) => ["pbl-deep", "pbl-analysis"].includes(item.id));
+  }
+  return curriculumModules(trackId).filter((item) => item.stage === stage);
+}
+
+function trackStageRequiredModules(trackId, stage) {
+  const stages = stage === "고급" ? STAGES : stage ? [stage] : STAGES;
+  return stages.flatMap((item) => trackStageOwnModules(trackId, item));
+}
+
 function operationsProgress(student, stage, trackId = student.targetTrack) {
-  const modules = curriculumModules(trackId).filter((item) => !stage || item.stage === stage);
+  if (stage && !trackStageOwnModules(trackId, stage).length) return null;
+  const modules = trackStageRequiredModules(trackId, stage);
   if (!modules.length) return null;
   const done = operationsModuleRecords(student, modules);
   const count = modules.filter((item) => done.has(item.id)).length;
@@ -1047,7 +1061,7 @@ function operationsNewlyCompleted(student, stage) {
   const progress = operationsProgress(student, stage);
   if (!progress || progress.status !== "completed") return false;
   if (state.dashboardYear === "all" && state.dashboardSemester === "all") return true;
-  const modules = curriculumModules(student.targetTrack).filter((item) => !stage || item.stage === stage);
+  const modules = trackStageRequiredModules(student.targetTrack, stage);
   const ids = new Set(modules.map((item) => item.id));
   const semesterOrder = { "1학기": 1, "계절학기": 2, "2학기": 3 };
   const firstByModule = new Map();
@@ -1104,28 +1118,38 @@ function renderOperationsFocus(rows) {
 
 function renderOperationsTrackTable(rows) {
   const selected = state.dashboardTrack;
+  const selectedStage = state.dashboardTrackStage;
   const status = state.dashboardTrackStatus;
   const filtered = selected === "all" ? [] : rows.filter((student) => student.targetTrack === selected &&
-    (status === "all" || operationsProgress(student, null, selected)?.status === status));
+    (status === "all" || operationsProgress(student, selectedStage, selected)?.status === status));
   return `<section class="panel operations-track-panel">
-    <div class="panel-header"><div><h3 class="panel-title">트랙별 학생 현황</h3><p class="panel-subtitle">${state.dashboardYear === "all" ? "전체 기간" : `${h(state.dashboardYear)}년 ${state.dashboardSemester === "all" ? "말" : h(state.dashboardSemester)}`} 기준 누적 이수 상태 · 인원을 누르면 학생이 표시됩니다.</p></div></div>
+    <div class="panel-header"><div><h3 class="panel-title">트랙별 단계 이수 현황</h3><p class="panel-subtitle">${state.dashboardYear === "all" ? "전체 기간" : `${h(state.dashboardYear)}년 ${state.dashboardSemester === "all" ? "말" : h(state.dashboardSemester)}`} 기준 누적 이수 · 초급·중급은 각 단계, 고급은 초급+중급+고급 전체 필수 모듈 이수 기준입니다. 융합AI 중급은 딥러닝·데이터분석 PBL 수료로 판정합니다.</p></div></div>
     <div class="panel-body"><div class="operations-table-wrap"><table class="operations-table">
-      <thead><tr><th>트랙</th><th>대상</th><th>이수</th><th>이수중</th><th>미착수</th><th>평균 진행률</th></tr></thead>
+      <thead><tr><th class="operations-track-heading">트랙</th><th>단계</th><th class="operations-cell-secondary">대상</th><th>이수</th><th>이수중</th><th class="operations-cell-secondary">미착수</th><th class="operations-cell-rate">평균 진행률</th></tr></thead>
       <tbody>${TRACKS.map((track) => {
         const members = rows.filter((student) => student.targetTrack === track.id);
-        const scores = members.map((student) => operationsProgress(student, null, track.id));
-        const count = (key) => scores.filter((score) => score?.status === key).length;
-        const avg = scores.length ? Math.round(scores.reduce((sum, score) => sum + (score?.rate || 0), 0) / scores.length) : 0;
-        const cell = (key, label, value) => `<button type="button" class="operations-count ${selected === track.id && status === key ? "is-active" : ""}" data-action="operations-track" data-track="${track.id}" data-status="${key}" aria-label="${h(track.name)} ${label} ${value}명 보기">${value}명</button>`;
-        return `<tr><th scope="row"><span class="track-dot" style="--track-color:${track.color}"></span>${h(track.name)}</th>
-          <td>${cell("all", "대상", members.length)}</td><td>${cell("completed", "이수", count("completed"))}</td>
-          <td>${cell("progress", "이수중", count("progress"))}</td><td>${cell("not-started", "미착수", count("not-started"))}</td>
-          <td><div class="operations-rate"><span class="progress"><span style="width:${avg}%;--bar-color:${track.color}"></span></span><strong>${avg}%</strong></div></td></tr>`;
+        return STAGES.map((stage, index) => {
+          const ownModules = trackStageOwnModules(track.id, stage);
+          const trackCell = index === 0 ? `<th scope="rowgroup" rowspan="${STAGES.length}" class="operations-track-name"><span class="track-dot" style="--track-color:${track.color}"></span>${h(track.name)}</th>` : "";
+          if (!ownModules.length) return `<tr class="operations-stage-row ${index === 0 ? "is-track-start" : ""}">${trackCell}<th scope="row" class="operations-stage-label" data-track-name="${h(track.name)}">${h(stage)}</th><td colspan="5" class="operations-not-applicable">해당 단계 과정 없음</td></tr>`;
+          const scores = members.map((student) => operationsProgress(student, stage, track.id));
+          const count = (key) => scores.filter((score) => score?.status === key).length;
+          const avg = scores.length ? Math.round(scores.reduce((sum, score) => sum + score.rate, 0) / scores.length) : 0;
+          const cell = (key, label, value) => `<button type="button" class="operations-count ${selected === track.id && selectedStage === stage && status === key ? "is-active" : ""}" data-action="operations-track" data-track="${track.id}" data-stage="${stage}" data-status="${key}" aria-label="${h(track.name)} ${stage} ${label} ${value}명 보기">${value}명</button>`;
+          return `<tr class="operations-stage-row ${index === 0 ? "is-track-start" : ""}">${trackCell}<th scope="row" class="operations-stage-label" data-track-name="${h(track.name)}">${h(stage)}${track.id === "fusion" && stage === "중급" ? ' <small class="operations-stage-kind">PBL</small>' : ""}</th>
+            <td class="operations-cell-secondary">${cell("all", "대상", members.length)}</td><td>${cell("completed", "이수", count("completed"))}</td>
+            <td>${cell("progress", "이수중", count("progress"))}</td><td class="operations-cell-secondary">${cell("not-started", "미착수", count("not-started"))}</td>
+            <td class="operations-cell-rate"><div class="operations-rate"><span class="progress"><span style="width:${avg}%;--bar-color:${track.color}"></span></span><strong>${avg}%</strong></div></td></tr>`;
+        }).join("");
       }).join("")}</tbody></table></div>
-      ${selected === "all" ? "" : `<div class="operations-track-results"><div class="operations-results-head"><strong>${h(trackById(selected).name)} · ${status === "progress" ? "이수중" : status === "completed" ? "이수" : status === "not-started" ? "미착수" : "전체"} ${filtered.length}명</strong><button type="button" class="button ghost" data-action="operations-track" data-track="all" data-status="all">닫기</button></div>
+      ${selected === "all" ? "" : `<div class="operations-track-results"><div class="operations-results-head"><strong>${h(trackById(selected).name)} · ${h(selectedStage)} · ${status === "progress" ? "이수중" : status === "completed" ? "이수" : status === "not-started" ? "미착수" : "전체"} ${filtered.length}명</strong><button type="button" class="button ghost" data-action="operations-track" data-track="all" data-status="all">닫기</button></div>
+        ${selectedStage === "고급" ? `<p class="operations-criteria">고급 이수 판정: 초급·중급·고급 필수 모듈을 모두 이수해야 합니다. 진행률은 세 단계의 합산값입니다.</p>` : ""}
         <div class="operations-person-grid">${filtered.map((student) => {
-          const score = operationsProgress(student, null, selected);
-          return `<button type="button" class="operations-person" data-action="operations-report" data-id="${h(student.id)}"><strong>${h(student.name)} <small>${score?.rate || 0}%</small></strong><span>${h(student.major)} · ${h(student.grade)}학년 · ${h(trackById(student.targetTrack).name)}</span></button>`;
+          const score = operationsProgress(student, selectedStage, selected);
+          const stageStatus = selectedStage === "고급" && score?.status !== "completed" &&
+            trackStageOwnModules(selected, "고급").every((item) => operationsModuleRecords(student, [item]).has(item.id))
+            ? " · 선행 단계 미충족" : "";
+          return `<button type="button" class="operations-person" data-action="operations-report" data-id="${h(student.id)}"><strong>${h(student.name)} <small>${score?.rate || 0}%</small></strong><span>${h(student.major)} · ${h(student.grade)}학년 · ${h(trackById(student.targetTrack).name)}${stageStatus}</span></button>`;
         }).join("") || '<p class="empty-inline">해당 학생이 없습니다.</p>'}</div></div>`}
     </div>
   </section>`;
@@ -1205,6 +1229,14 @@ function renderOperationsReport() {
         <div><small>현재 트랙</small><strong>${h(track.name)}</strong></div>
         <div><small>교과형 이수</small><strong>${done.length}/${modules.length}개 · ${completionRate(student, track.id)}%</strong></div>
         <div><small>상담 상태</small><strong>${h(student.status)} · 위험도 ${h(student.risk)}</strong></div></div>
+      <div class="operations-stage-checks" aria-label="트랙 단계별 이수 판정">
+        ${STAGES.map((stage) => {
+          const progress = operationsProgress(student, stage, track.id);
+          if (!progress) return `<span><small>${h(stage)}</small><strong>해당 없음</strong></span>`;
+          const label = progress.status === "completed" ? "이수" : progress.status === "progress" ? "이수중" : "미착수";
+          return `<span><small>${h(stage)}${stage === "고급" ? " · 전체 단계" : ""}</small><strong>${label} · ${progress.count}/${progress.total}개</strong></span>`;
+        }).join("")}
+      </div>
       <div class="operations-report-columns">
         <section><h4>이수한 교과목</h4><p>${done.map((item) => h(item.title)).join(" · ") || "확인된 교과목 없음"}</p></section>
         <section><h4>다음 이수 교과목</h4><p>${pending.map((item) => h(item.title)).join(" · ") || "교과형 모듈 이수 완료"}</p></section>
@@ -1222,7 +1254,7 @@ function renderStageOverview(rows) {
       <div class="panel-header">
         <div>
           <h3 class="panel-title">전체 과정 현황</h3>
-          <p class="panel-subtitle">${h(dashboardTermLabel())} 기준으로 초급, 중급, 고급 이수자와 이수진행률을 봅니다.</p>
+          <p class="panel-subtitle">${h(dashboardTermLabel())} 기준 · 고급은 초급+중급+고급 전체 필수 모듈을 이수해야 완료됩니다.</p>
         </div>
       </div>
       <div class="panel-body">
@@ -1286,8 +1318,9 @@ function stageOverviewSummary(rows, stage) {
 function stageTrackSummaries(rows, stage) {
   return TRACKS
     .map((track) => {
-      const modules = curriculumModules(track.id).filter((module) => module.stage === stage);
-      if (!modules.length) return null;
+      const ownModules = trackStageOwnModules(track.id, stage);
+      if (!ownModules.length) return null;
+      const modules = trackStageRequiredModules(track.id, stage);
       const students = rows.filter((student) => student.targetTrack === track.id);
       const studentSummaries = students.map((student) => {
         const rate = stageCompletionRate(student, track.id, stage);
@@ -1312,7 +1345,7 @@ function stageTrackSummaries(rows, stage) {
 }
 
 function stageCompletedModuleCount(student, trackId, stage) {
-  const modules = curriculumModules(trackId).filter((module) => module.stage === stage);
+  const modules = trackStageRequiredModules(trackId, stage);
   return modules.filter((module) => studentHasDashboardCompletion(student, module.id)).length;
 }
 
@@ -1350,7 +1383,7 @@ function renderStageTrackCard(item, stage) {
         <span class="track-chip"><span class="track-dot" style="--track-color:${item.track.color}"></span>${h(item.track.name)}</span>
         <strong>${item.average}%</strong>
       </div>
-      <p class="stage-track-desc">${h(stage)} 과정 ${item.modules.length}개 모듈 기준</p>
+      <p class="stage-track-desc">${stage === "고급" ? "초급+중급+고급 합산" : h(stage)} · 필수 모듈 ${item.modules.length}개 기준</p>
       <div class="progress" aria-label="${h(item.track.name)} ${h(stage)} 평균 이수진행률">
         <span style="width:${item.average}%; --bar-color:${item.track.color}"></span>
       </div>
@@ -1405,7 +1438,7 @@ function renderCurrentTrackOverview(rows) {
         groups: ADVANCED_DASHBOARD_GROUPS,
         rows,
         gridClass: "is-advanced",
-        subtitle: "고급형 몰입형은 클라우드 AI PBL, 온디바이스 AI PBL, 로보틱스 AI PBL, 생성형 AI PBL, XR PBL, AI융합보안 PBL, 산업AI PBL 7개 과목입니다."
+        subtitle: "고급 교과형 모듈 현황입니다. 고급 트랙 이수 판정에는 초급·중급·고급 필수 모듈을 모두 반영합니다. 고급형 몰입형은 7개 과목을 운영합니다."
       })}
     </div>
   `;
@@ -1988,7 +2021,7 @@ function renderCourseTypeStatusModal() {
           <div>
             <p class="modal-eyebrow">${h(courseStageLabel(modal.stage))} · ${h(group.name)} · ${h(dashboardTermLabel())}</p>
             <h2 id="course-type-modal-title">${h(modal.type)} 이수 현황</h2>
-            <p>${h(typeStage)} ${h(modal.type)} 모듈 ${modules.length}개와 이수중인 학생 현황입니다.</p>
+            <p>${h(typeStage)} ${h(modal.type)} 모듈 ${modules.length}개와 이수중인 학생 현황입니다.${modal.stage === "고급" && modal.type === "교과형" ? " 아래 완료 인원은 고급 교과목 기준이며, 고급 트랙 이수에는 초급·중급·고급 전체 이수가 필요합니다." : ""}</p>
           </div>
           <button class="button ghost modal-close" type="button" data-action="close-track-modal" aria-label="팝업 닫기">닫기</button>
         </div>
@@ -2607,7 +2640,8 @@ function dashboardCompletedCount(student, trackId) {
 }
 
 function stageCompletionRate(student, trackId, stage) {
-  const list = curriculumModules(trackId).filter((module) => module.stage === stage);
+  if (!trackStageOwnModules(trackId, stage).length) return 0;
+  const list = trackStageRequiredModules(trackId, stage);
   if (!list.length) return 0;
   const moduleIds = new Set(list.map((m) => m.id));
   if (!dashboardHasTermFilter()) {
@@ -4335,8 +4369,11 @@ function handleAction(target) {
     return;
   }
   if (action === "operations-track") {
-    const same = state.dashboardTrack === target.dataset.track && state.dashboardTrackStatus === target.dataset.status;
+    const same = state.dashboardTrack === target.dataset.track &&
+      state.dashboardTrackStage === (target.dataset.stage || null) &&
+      state.dashboardTrackStatus === target.dataset.status;
     state.dashboardTrack = same ? "all" : target.dataset.track;
+    state.dashboardTrackStage = same ? null : target.dataset.stage || null;
     state.dashboardTrackStatus = same ? "all" : target.dataset.status;
     render();
     return;

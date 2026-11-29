@@ -4,6 +4,7 @@ tmp
 Bootcamp_Annual_Report
 attachments
 docs
+tests
 *.pdf
 *.md
 server-*.log
