@@ -1,6 +1,9 @@
 outputs
 output
 tmp
+Bootcamp_Annual_Report
+attachments
+docs
 *.pdf
 *.md
 server-*.log
