@@ -369,6 +369,13 @@ const state = {
   dashboardStage: "all",
   dashboardDrilldown: null,
   stageOverviewDrilldown: null,
+  dashboardFocus: null,
+  dashboardTrack: "all",
+  dashboardTrackStatus: "all",
+  dashboardAudience: "outreach",
+  dashboardProgram: "pbl-cloud",
+  dashboardOutreachDate: "",
+  dashboardReportStudentId: null,
   dashboardPage: 1,
   dashboardCounselingPage: 1,
   courseModal: null,
@@ -944,23 +951,11 @@ function renderView() {
 }
 
 function renderDashboard() {
-  const dashboardRows = dashboardStudents();
-  const total = dashboardRows.length;
-  const avg = total ? Math.round(dashboardRows.reduce((sum, s) => sum + dashboardCompletionRate(s, s.targetTrack), 0) / total) : 0;
-  const attention = dashboardRows.filter((s) => s.risk === "높음" || s.status === "관찰 필요").length;
-  const pblReady = dashboardRows.filter((s) => recommendationFor(s).pblReady).length;
-  const counselingRows = dashboardRows.slice().sort((a, b) => riskScore(b.risk) - riskScore(a.risk));
-
+  const rows = state.students;
   return `
-    <section class="view">
-      ${renderStageOverview(dashboardRows)}
-      ${renderStageOverviewDrilldown(dashboardRows)}
-      ${renderCurrentTrackOverview(dashboardRows)}
-      <div class="toolbar dashboard-filterbar">
-        <div>
-          <h3 class="panel-title">대시보드 기준</h3>
-          <p class="panel-subtitle">${h(dashboardCriteriaLabel())} 기준으로 이수 현황을 집계합니다.</p>
-        </div>
+    <section class="view operations-dashboard">
+      <div class="operations-heading">
+        <div><h3 class="panel-title">교육과정 운영 현황</h3><p class="panel-subtitle">이수 현황을 확인하고 다음 몰입형 과정 상담 대상자를 찾습니다.</p></div>
         <div class="filter-group">
           <select id="dashboard-year-filter" class="select" aria-label="대시보드 연도">
             ${option("all", "전체 연도", state.dashboardYear)}
@@ -970,52 +965,219 @@ function renderDashboard() {
             ${option("all", "전체 학기", state.dashboardSemester)}
             ${COMPLETION_SEMESTERS.map((semester) => option(semester, semester, state.dashboardSemester)).join("")}
           </select>
-          <select id="dashboard-stage-filter" class="select" aria-label="대시보드 과정 단계">
-            ${DASHBOARD_STAGE_OPTIONS.map((item) => option(item.id, item.label, state.dashboardStage)).join("")}
-          </select>
         </div>
       </div>
-      <div class="grid kpi">
-        ${kpi("students", "관리 학생", `${total}명`, `${dashboardCriteriaLabel()} 활동 학생`, "#0b3a75")}
-        ${kpi("completion", "평균 이수율", `${avg}%`, `${dashboardCriteriaLabel()} 진행률`, "#0f9f8f")}
-        ${kpi("attention", "상담 우선", `${attention}명`, `${dashboardCriteriaLabel()} 추적 대상`, "#c9364c")}
-        ${kpi("pbl", "PBL 추천 가능", `${pblReady}명`, `${dashboardStageLabel()} 기반 확보`, "#6b4aa0")}
-      </div>
-      ${renderTranscriptDashboard()}
-      ${renderDashboardDrilldown()}
-      <div class="grid two">
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h3 class="panel-title">트랙별 목표 학생 현황</h3>
-              <p class="panel-subtitle">${h(dashboardCriteriaLabel())} 기준으로 목표 트랙 이수율을 봅니다.</p>
-            </div>
-          </div>
-          <div class="panel-body">
-            <div class="track-list">
-              ${TRACKS.map(renderTrackProgress).join("")}
-            </div>
-          </div>
-        </section>
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h3 class="panel-title">상담 우선순위</h3>
-              <p class="panel-subtitle">다음 과정 안내가 필요한 학생입니다.</p>
-            </div>
-          </div>
-          <div class="panel-body">
-            <div class="student-list counseling-priority-list">
-              ${paginate(counselingRows, state.dashboardCounselingPage, DASHBOARD_PAGE_SIZE).map(renderCounselingRow).join("")}
-            </div>
-            ${renderNumberPagination("dashboard-counseling-page", state.dashboardCounselingPage, Math.ceil(counselingRows.length / DASHBOARD_PAGE_SIZE), counselingRows.length)}
-          </div>
-        </section>
-      </div>
+      ${renderOperationsSummary(rows)}
+      ${renderOperationsTrackTable(rows)}
+      ${renderOperationsWorklist(rows)}
+      ${renderOperationsReport()}
+      <details class="panel operations-details">
+        <summary>교육과정 세부 대시보드와 성적증명서 현황</summary>
+        <div class="panel-body">${renderCurrentTrackOverview(dashboardStudents())}${renderTranscriptDashboard()}</div>
+      </details>
     </section>
   `;
 }
 
+function operationsModuleRecords(student, modules) {
+  const ids = new Set(modules.map((item) => item.id));
+  const records = (student.completedRecords || []).filter((record) => ids.has(record.moduleId));
+  const semesterOrder = { "1학기": 1, "계절학기": 2, "2학기": 3 };
+  if (state.dashboardYear === "all" && state.dashboardSemester === "all") {
+    return new Set(student.completedModules.filter((id) => ids.has(id)));
+  }
+  return new Set(records.filter((record) => {
+    const year = Number(record.year);
+    if (state.dashboardYear !== "all" && year > Number(state.dashboardYear)) return false;
+    if (state.dashboardYear !== "all" && year === Number(state.dashboardYear) &&
+        state.dashboardSemester !== "all") {
+      return (semesterOrder[record.semester] || 0) <= (semesterOrder[state.dashboardSemester] || 0);
+    }
+    return true;
+  }).map((record) => record.moduleId));
+}
+
+function operationsProgress(student, stage, trackId = student.targetTrack) {
+  const modules = curriculumModules(trackId).filter((item) => !stage || item.stage === stage);
+  if (!modules.length) return null;
+  const done = operationsModuleRecords(student, modules);
+  const count = modules.filter((item) => done.has(item.id)).length;
+  return { count, total: modules.length, rate: Math.round(count / modules.length * 100),
+    status: count === modules.length ? "completed" : count ? "progress" : "not-started" };
+}
+
+function operationsNewlyCompleted(student, stage) {
+  const progress = operationsProgress(student, stage);
+  if (!progress || progress.status !== "completed") return false;
+  if (state.dashboardYear === "all" && state.dashboardSemester === "all") return true;
+  const modules = curriculumModules(student.targetTrack).filter((item) => !stage || item.stage === stage);
+  const ids = new Set(modules.map((item) => item.id));
+  const semesterOrder = { "1학기": 1, "계절학기": 2, "2학기": 3 };
+  const firstByModule = new Map();
+  (student.completedRecords || [])
+    .filter((record) => ids.has(record.moduleId))
+    .sort((a, b) => Number(a.year) - Number(b.year) ||
+      (semesterOrder[a.semester] || 0) - (semesterOrder[b.semester] || 0))
+    .forEach((record) => {
+      if (!firstByModule.has(record.moduleId)) firstByModule.set(record.moduleId, record);
+    });
+  const latestRequired = [...firstByModule.values()].sort((a, b) =>
+    Number(b.year) - Number(a.year) ||
+    (semesterOrder[b.semester] || 0) - (semesterOrder[a.semester] || 0))[0];
+  return Boolean(latestRequired &&
+    (state.dashboardYear === "all" || String(latestRequired.year) === state.dashboardYear) &&
+    (state.dashboardSemester === "all" || latestRequired.semester === state.dashboardSemester));
+}
+
+function renderOperationsSummary(rows) {
+  const metrics = [
+    { id: "all", label: "전체 트랙 이수", stage: null, color: "#16447f" },
+    { id: "초급", label: "초급 이수", stage: "초급", color: "#0f9f8f" },
+    { id: "중급", label: "중급 이수", stage: "중급", color: "#d55f35" },
+    { id: "고급", label: "고급 이수", stage: "고급", color: "#6953a4" }
+  ];
+  return `
+    <section class="operations-summary" aria-label="연도별 이수 현황">
+      ${metrics.map((item) => {
+        const applicable = rows.filter((student) => operationsProgress(student, item.stage));
+        const completed = applicable.filter((student) => operationsNewlyCompleted(student, item.stage)).length;
+        const progress = applicable.filter((student) => operationsProgress(student, item.stage)?.status === "progress").length;
+        const active = state.dashboardFocus === item.id;
+        return `<button type="button" class="operations-stat ${active ? "is-active" : ""}" data-action="operations-focus" data-focus="${item.id}" style="--stat-color:${item.color}" aria-expanded="${active}">
+          <span>${item.label}</span><strong>${completed}<small>명</small></strong>
+          <span class="operations-stat-foot">${state.dashboardYear === "all" ? "누적 이수" : "선택 기간 완료"} · 이수중 ${progress}명</span>
+        </button>`;
+      }).join("")}
+    </section>
+    ${renderOperationsFocus(rows)}
+  `;
+}
+
+function renderOperationsFocus(rows) {
+  if (!state.dashboardFocus) return "";
+  const stage = state.dashboardFocus === "all" ? null : state.dashboardFocus;
+  const matches = rows.filter((student) => operationsNewlyCompleted(student, stage));
+  return `<section class="panel operations-focus">
+    <div class="panel-header"><div><h3 class="panel-title">${stage || "전체 트랙"} 이수자</h3><p class="panel-subtitle">선택 기간에 이수를 완료한 학생 ${matches.length}명</p></div>
+      <button type="button" class="button secondary" data-action="operations-focus" data-focus="${state.dashboardFocus}">닫기</button></div>
+    <div class="operations-person-grid panel-body">${matches.map((student) => `<button type="button" class="operations-person" data-action="operations-report" data-id="${h(student.id)}">
+      <strong>${h(student.name)}</strong><span>${h(trackById(student.targetTrack).name)} · ${h(student.major)}</span></button>`).join("") || '<p class="empty-inline">해당 기간 이수자가 없습니다.</p>'}</div>
+  </section>`;
+}
+
+function renderOperationsTrackTable(rows) {
+  const selected = state.dashboardTrack;
+  const status = state.dashboardTrackStatus;
+  const filtered = selected === "all" ? [] : rows.filter((student) => student.targetTrack === selected &&
+    (status === "all" || operationsProgress(student, null, selected)?.status === status));
+  return `<section class="panel operations-track-panel">
+    <div class="panel-header"><div><h3 class="panel-title">트랙별 학생 현황</h3><p class="panel-subtitle">${state.dashboardYear === "all" ? "전체 기간" : `${h(state.dashboardYear)}년 ${state.dashboardSemester === "all" ? "말" : h(state.dashboardSemester)}`} 기준 누적 이수 상태 · 인원을 누르면 학생이 표시됩니다.</p></div></div>
+    <div class="panel-body"><div class="operations-table-wrap"><table class="operations-table">
+      <thead><tr><th>트랙</th><th>대상</th><th>이수</th><th>이수중</th><th>미착수</th><th>평균 진행률</th></tr></thead>
+      <tbody>${TRACKS.map((track) => {
+        const members = rows.filter((student) => student.targetTrack === track.id);
+        const scores = members.map((student) => operationsProgress(student, null, track.id));
+        const count = (key) => scores.filter((score) => score?.status === key).length;
+        const avg = scores.length ? Math.round(scores.reduce((sum, score) => sum + (score?.rate || 0), 0) / scores.length) : 0;
+        const cell = (key, label, value) => `<button type="button" class="operations-count ${selected === track.id && status === key ? "is-active" : ""}" data-action="operations-track" data-track="${track.id}" data-status="${key}" aria-label="${h(track.name)} ${label} ${value}명 보기">${value}명</button>`;
+        return `<tr><th scope="row"><span class="track-dot" style="--track-color:${track.color}"></span>${h(track.name)}</th>
+          <td>${cell("all", "대상", members.length)}</td><td>${cell("completed", "이수", count("completed"))}</td>
+          <td>${cell("progress", "이수중", count("progress"))}</td><td>${cell("not-started", "미착수", count("not-started"))}</td>
+          <td><div class="operations-rate"><span class="progress"><span style="width:${avg}%;--bar-color:${track.color}"></span></span><strong>${avg}%</strong></div></td></tr>`;
+      }).join("")}</tbody></table></div>
+      ${selected === "all" ? "" : `<div class="operations-track-results"><div class="operations-results-head"><strong>${h(trackById(selected).name)} · ${status === "progress" ? "이수중" : status === "completed" ? "이수" : status === "not-started" ? "미착수" : "전체"} ${filtered.length}명</strong><button type="button" class="button ghost" data-action="operations-track" data-track="all" data-status="all">닫기</button></div>
+        <div class="operations-person-grid">${filtered.map((student) => {
+          const score = operationsProgress(student, null, selected);
+          return `<button type="button" class="operations-person" data-action="operations-report" data-id="${h(student.id)}"><strong>${h(student.name)} <small>${score?.rate || 0}%</small></strong><span>${h(student.major)} · ${h(student.grade)}학년 · ${h(trackById(student.targetTrack).name)}</span></button>`;
+        }).join("") || '<p class="empty-inline">해당 학생이 없습니다.</p>'}</div></div>`}
+    </div>
+  </section>`;
+}
+
+function operationsProgramCandidates(rows, program) {
+  return rows.filter((student) => {
+    if (!program.trackIds.includes(student.targetTrack) || student.completedModules.includes(program.id)) return false;
+    const intermediate = operationsCurrentIntermediateProgress(student);
+    const advancedGrade = program.stage !== "고급형" || Number(student.grade) >= 3;
+    return advancedGrade && (intermediate.count >= 2 || completionRate(student, student.targetTrack) >= 45);
+  }).sort((a, b) => operationsCurrentIntermediateProgress(b).rate - operationsCurrentIntermediateProgress(a).rate);
+}
+
+function operationsCurrentIntermediateProgress(student) {
+  const modules = curriculumModules(student.targetTrack).filter((item) => item.stage === "중급");
+  const count = modules.filter((item) => student.completedModules.includes(item.id)).length;
+  return { count, total: modules.length, rate: modules.length ? Math.round(count / modules.length * 100) : 0 };
+}
+
+function renderOperationsWorklist(rows) {
+  const programs = MODULES.filter((item) => item.type === "몰입형");
+  const program = byId(programs, state.dashboardProgram) || programs[0];
+  const outreach = operationsProgramCandidates(rows, program);
+  const counseling = rows.filter((student) => student.risk === "높음" || student.status === "관찰 필요" || student.status === "상담 예정")
+    .sort((a, b) => riskScore(b.risk) - riskScore(a.risk));
+  const candidates = state.dashboardAudience === "counseling" ? counseling : outreach;
+  const pageCount = Math.max(1, Math.ceil(candidates.length / 10));
+  const page = Math.min(state.dashboardCounselingPage, pageCount);
+  const visible = candidates.slice((page - 1) * 10, page * 10);
+  return `<section class="panel operations-worklist">
+    <div class="panel-header"><div><h3 class="panel-title">상담·몰입형 안내 대상</h3><p class="panel-subtitle">현재 학생 데이터 기준 · 이수 근거를 확인하고 상담 레포트를 엽니다.</p></div></div>
+    <div class="panel-body">
+      <div class="operations-work-toolbar">
+        <div class="operations-segment" role="group" aria-label="대상 목록">
+          <button type="button" class="${state.dashboardAudience === "outreach" ? "is-active" : ""}" data-action="operations-audience" data-audience="outreach">몰입형 안내 <strong>${outreach.length}</strong></button>
+          <button type="button" class="${state.dashboardAudience === "counseling" ? "is-active" : ""}" data-action="operations-audience" data-audience="counseling">상담 우선 <strong>${counseling.length}</strong></button>
+        </div>
+        ${state.dashboardAudience === "outreach" ? `<div class="operations-program-controls"><label class="operations-program-label">안내 과정 <select class="select" id="operations-program">${programs.map((item) => option(item.id, item.title, program.id)).join("")}</select></label>
+          <label class="operations-program-label">안내 예정일 <input class="input" type="date" id="operations-outreach-date" value="${h(state.dashboardOutreachDate)}" /></label></div>` : ""}
+      </div>
+      ${state.dashboardAudience === "outreach" ? `<p class="operations-criteria">${h(program.stage)} · ${h(program.semester)} · 관련 트랙 학생 중 중급 모듈 2개 이상 또는 전체 이수율 45% 이상 · 이미 참여한 학생 제외. 실제 모집 일정과 자격은 별도 확인이 필요합니다.</p>` : ""}
+      <div class="operations-work-rows">
+        ${visible.map((student) => {
+          const track = trackById(student.targetTrack);
+          const progress = operationsCurrentIntermediateProgress(student);
+          const reason = state.dashboardAudience === "outreach"
+            ? `중급 ${progress.count}/${progress.total}개 이수 · ${student.grade}학년`
+            : `${student.risk} 위험도 · ${student.status}`;
+          return `<button type="button" class="operations-work-row" data-action="operations-report" data-id="${h(student.id)}">
+            <span><strong>${h(student.name)}</strong><small>${h(student.major)} · ${h(student.grade)}학년</small></span>
+            <span>${h(track.name)}</span><span>${h(reason)}</span><span class="operations-row-action">레포트 보기</span>
+          </button>`;
+        }).join("") || '<p class="empty-inline">현재 조건에 맞는 학생이 없습니다.</p>'}
+      </div>
+      ${renderNumberPagination("dashboard-counseling-page", page, pageCount, candidates.length)}
+    </div>
+  </section>`;
+}
+
+function renderOperationsReport() {
+  const student = byId(state.students, state.dashboardReportStudentId);
+  if (!student) return "";
+  const track = trackById(student.targetTrack);
+  const modules = curriculumModules(track.id);
+  const done = modules.filter((item) => student.completedModules.includes(item.id));
+  const pending = modules.filter((item) => !student.completedModules.includes(item.id));
+  const program = byId(MODULES, state.dashboardProgram);
+  const rec = recommendationFor(student);
+  const eligible = program && operationsProgramCandidates([student], program).length > 0;
+  return `<section class="panel operations-report" id="operations-report">
+    <div class="panel-header"><div><p class="page-kicker">교수자 상담 자료 · 현재 이수 데이터 기준</p><h3 class="panel-title">${h(student.name)} 학생 상담 레포트</h3></div>
+      <div class="filter-group"><button type="button" class="button secondary" data-action="operations-print">${icon("download")} 인쇄·PDF</button>
+      <button type="button" class="button ghost" data-action="operations-close-report">닫기</button></div></div>
+    <div class="panel-body">
+      <div class="operations-report-facts"><div><small>전공·학년</small><strong>${h(student.major)} · ${h(student.grade)}학년</strong></div>
+        <div><small>현재 트랙</small><strong>${h(track.name)}</strong></div>
+        <div><small>교과형 이수</small><strong>${done.length}/${modules.length}개 · ${completionRate(student, track.id)}%</strong></div>
+        <div><small>상담 상태</small><strong>${h(student.status)} · 위험도 ${h(student.risk)}</strong></div></div>
+      <div class="operations-report-columns">
+        <section><h4>이수한 교과목</h4><p>${done.map((item) => h(item.title)).join(" · ") || "확인된 교과목 없음"}</p></section>
+        <section><h4>다음 이수 교과목</h4><p>${pending.map((item) => h(item.title)).join(" · ") || "교과형 모듈 이수 완료"}</p></section>
+      </div>
+      <div class="operations-report-note"><h4>몰입형 안내 검토</h4><p><strong>${h(program?.title || "과정 미선택")}</strong> · ${eligible ? "기초 이수 조건에 부합" : "추가 교과 이수 또는 과정 자격 확인 필요"} · 안내 예정일 ${h(state.dashboardOutreachDate || "미정")}</p>
+        <p>${h(rec.advisorNote)}</p><p><strong>상담 질문:</strong> ${h(student.interests)} 분야의 진로 목표와 몰입형 참여 가능 일정을 확인하세요.</p></div>
+      <p class="operations-report-disclaimer">추천은 상담 참고 자료입니다. 실제 모집 요강과 학사 요건은 담당자가 확인해야 합니다.</p>
+    </div>
+  </section>`;
+}
 function renderStageOverview(rows) {
   const colors = ["#0b3a75", "#0f9f8f", "#c9364c"];
   return `
@@ -3894,6 +4056,39 @@ function riskClass(risk) {
 
 function handleAction(target) {
   const action = target.dataset.action;
+  if (action === "operations-focus") {
+    state.dashboardFocus = state.dashboardFocus === target.dataset.focus ? null : target.dataset.focus;
+    render();
+    return;
+  }
+  if (action === "operations-track") {
+    const same = state.dashboardTrack === target.dataset.track && state.dashboardTrackStatus === target.dataset.status;
+    state.dashboardTrack = same ? "all" : target.dataset.track;
+    state.dashboardTrackStatus = same ? "all" : target.dataset.status;
+    render();
+    return;
+  }
+  if (action === "operations-audience") {
+    state.dashboardAudience = target.dataset.audience;
+    state.dashboardCounselingPage = 1;
+    render();
+    return;
+  }
+  if (action === "operations-report") {
+    state.dashboardReportStudentId = target.dataset.id;
+    render();
+    document.getElementById("operations-report")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (action === "operations-close-report") {
+    state.dashboardReportStudentId = null;
+    render();
+    return;
+  }
+  if (action === "operations-print") {
+    window.print();
+    return;
+  }
   if (!action) return;
 
   if (action === "set-view") {
@@ -4228,15 +4423,20 @@ document.addEventListener("change", (event) => {
     state.dashboardCounselingPage = 1;
     state.dashboardDrilldown = null;
     state.stageOverviewDrilldown = null;
+    state.dashboardFocus = null;
     render();
   }
 
   if (event.target.id === "dashboard-semester-filter") {
     state.dashboardSemester = event.target.value;
+    if (state.dashboardYear === "all" && state.dashboardSemester !== "all") {
+      state.dashboardYear = String(COMPLETION_YEARS[COMPLETION_YEARS.length - 1]);
+    }
     state.dashboardPage = 1;
     state.dashboardCounselingPage = 1;
     state.dashboardDrilldown = null;
     state.stageOverviewDrilldown = null;
+    state.dashboardFocus = null;
     render();
   }
 
@@ -4246,6 +4446,17 @@ document.addEventListener("change", (event) => {
     state.dashboardCounselingPage = 1;
     state.dashboardDrilldown = null;
     state.stageOverviewDrilldown = null;
+    render();
+  }
+
+  if (event.target.id === "operations-program") {
+    state.dashboardProgram = event.target.value;
+    state.dashboardCounselingPage = 1;
+    render();
+  }
+
+  if (event.target.id === "operations-outreach-date") {
+    state.dashboardOutreachDate = event.target.value;
     render();
   }
 
