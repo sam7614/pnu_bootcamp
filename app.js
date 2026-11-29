@@ -165,6 +165,7 @@ const SAMPLE_STUDENTS = createSampleStudents();
 const STORAGE_KEY = "pnu.bootcamp.students.v5";
 const STAGES = ["초급", "중급", "고급"];
 const IMMERSIVE_STAGES = ["중급형", "고급형"];
+const PBL_APPLICATION_STATUSES = ["신청", "선발", "참여중", "수료", "취소"];
 const DASHBOARD_PAGE_SIZE = 10;
 const TRANSCRIPT_ANALYSIS_LIMIT = 5;
 const PDFJS_WORKER_SRC = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -376,6 +377,15 @@ const state = {
   dashboardProgram: "pbl-cloud",
   dashboardOutreachDate: "",
   dashboardReportStudentId: null,
+  pblStage: "all",
+  pblProgram: "all",
+  pblYear: "all",
+  pblStatus: "all",
+  pblSearch: "",
+  pblPage: 1,
+  pblEditingId: null,
+  pblDeletingId: null,
+  pblNotice: "",
   dashboardPage: 1,
   dashboardCounselingPage: 1,
   courseModal: null,
@@ -541,9 +551,33 @@ function normalizeStudent(student) {
     studentNumber: student.studentNumber || "",
     completedModules,
     completedRecords: [...normalizedRecords, ...missingRecords],
+    pblApplications: normalizePblApplications(student, [...normalizedRecords, ...missingRecords]),
     counselingRecords: normalizeCounselingRecords(student.counselingRecords),
     transcriptAnalyses: normalizeTranscriptAnalyses(student.transcriptAnalyses)
   };
+}
+
+function normalizePblApplications(student, completedRecords) {
+  const applications = (Array.isArray(student.pblApplications) ? student.pblApplications : [])
+    .filter((item) => MODULES.some((moduleInfo) => moduleInfo.id === item.moduleId && moduleInfo.type === "몰입형"))
+    .map((item) => ({
+      id: item.id || `pbl-${item.moduleId}`,
+      moduleId: item.moduleId,
+      year: Number(item.year) || 2026,
+      semester: COMPLETION_SEMESTERS.includes(item.semester) ? item.semester : "계절학기",
+      appliedAt: item.appliedAt || "",
+      completedAt: item.completedAt || "",
+      status: PBL_APPLICATION_STATUSES.includes(item.status) ? item.status : "신청",
+      note: item.note || ""
+    }));
+  const recorded = new Set(applications.filter((item) => item.status === "수료").map((item) => item.moduleId));
+  (student.completedModules || []).forEach((moduleId) => {
+    if (recorded.has(moduleId) || !MODULES.some((item) => item.id === moduleId && item.type === "몰입형")) return;
+    const record = completedRecords.find((item) => item.moduleId === moduleId);
+    applications.push({ id: `pbl-${moduleId}`, moduleId, year: record?.year || 2026,
+      semester: record?.semester || "계절학기", appliedAt: "", completedAt: "", status: "수료", note: "기존 이수이력 연동" });
+  });
+  return applications;
 }
 
 function normalizeCounselingRecords(records) {
@@ -604,7 +638,7 @@ function loadStudents() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return cloneStudentList(SAMPLE_STUDENTS);
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length ? parsed : cloneStudentList(SAMPLE_STUDENTS);
+    return Array.isArray(parsed) && parsed.length ? cloneStudentList(parsed) : cloneStudentList(SAMPLE_STUDENTS);
   } catch {
     return cloneStudentList(SAMPLE_STUDENTS);
   }
@@ -670,6 +704,7 @@ function render() {
             ${navButton("dashboard", "대시보드", "dashboard")}
             ${navButton("students", "학생관리", "users")}
             ${navButton("history", "수강이력", "history")}
+            ${navButton("immersive", "몰입형 관리", "check")}
             ${navButton("curriculum", "트랙맵", "map")}
             ${navButton("recommend", "추천", "spark")}
           </ul>
@@ -937,6 +972,7 @@ function pageTitle() {
     dashboard: "운영 대시보드",
     students: "관리자 학생관리",
     history: "모듈 단위 수강이력",
+    immersive: "몰입형 신청·수료 관리",
     curriculum: "트랙별 이수체계",
     recommend: "트랙·몰입형 추천"
   }[state.view];
@@ -945,6 +981,7 @@ function pageTitle() {
 function renderView() {
   if (state.view === "students") return renderStudents();
   if (state.view === "history") return renderHistory();
+  if (state.view === "immersive") return renderImmersiveManagement();
   if (state.view === "curriculum") return renderCurriculum();
   if (state.view === "recommend") return renderRecommend();
   return renderDashboard();
@@ -2670,7 +2707,7 @@ function renderDashboardPagination(currentPage, totalPages, totalRows) {
   `;
 }
 
-function renderNumberPagination(action, currentPage, totalPages, totalRows) {
+function renderNumberPagination(action, currentPage, totalPages, totalRows, label = "대시보드 목록 페이지") {
   if (totalRows <= DASHBOARD_PAGE_SIZE) return "";
   const safeTotalPages = Math.max(1, totalPages);
   const safePage = Math.min(Math.max(currentPage, 1), safeTotalPages);
@@ -2678,7 +2715,7 @@ function renderNumberPagination(action, currentPage, totalPages, totalRows) {
   const end = Math.min(safePage * DASHBOARD_PAGE_SIZE, totalRows);
 
   return `
-    <div class="dashboard-pagination compact" aria-label="대시보드 목록 페이지">
+    <div class="dashboard-pagination compact" aria-label="${h(label)}">
       <span class="pagination-summary">${start}-${end} / 총 ${totalRows}명</span>
       <div class="page-number-list">${renderPageButtons(action, safePage, safeTotalPages)}</div>
     </div>
@@ -3630,6 +3667,17 @@ function applyTranscriptAnalysis(studentInfo, analysis) {
   });
   studentInfo.completedModules = [...completed];
   studentInfo.completedRecords = records;
+  studentInfo.pblApplications ||= [];
+  analysis.matchedModules.filter((match) => byId(MODULES, match.moduleId)?.type === "몰입형").forEach((match) => {
+    let application = studentInfo.pblApplications.find((item) => item.moduleId === match.moduleId && item.year === match.year && item.semester === match.semester);
+    if (!application) {
+      application = { id: `pbl-transcript-${analysis.id}-${match.moduleId}`, moduleId: match.moduleId,
+        year: match.year, semester: match.semester, appliedAt: "", completedAt: "", status: "수료", note: "성적증명서 매핑" };
+      studentInfo.pblApplications.push(application);
+    } else {
+      application.status = "수료";
+    }
+  });
   studentInfo.transcriptAnalyses = [analysis, ...(studentInfo.transcriptAnalyses || [])].slice(0, TRANSCRIPT_ANALYSIS_LIMIT);
   studentInfo.memo = analysis.advisorNote;
   studentInfo.status = "진행중";
@@ -3666,6 +3714,179 @@ function filteredStudents() {
     const matchStatus = state.studentStatus === "all" || s.status === state.studentStatus;
     return matchQuery && matchStatus;
   });
+}
+
+function pblApplicationRows() {
+  return state.students.flatMap((studentInfo) => (studentInfo.pblApplications || []).map((application) => ({
+    studentInfo, application, moduleInfo: byId(MODULES, application.moduleId)
+  }))).filter((row) => row.moduleInfo?.type === "몰입형");
+}
+
+function renderImmersiveManagement() {
+  const programs = MODULES.filter((item) => item.type === "몰입형");
+  const years = [...new Set([...COMPLETION_YEARS, new Date().getFullYear(), ...pblApplicationRows().map((row) => row.application.year)])]
+    .sort((a, b) => b - a);
+  const stageRows = pblApplicationRows().filter(({ application, moduleInfo }) =>
+    (state.pblStage === "all" || moduleInfo.stage === state.pblStage) &&
+    (state.pblYear === "all" || String(application.year) === state.pblYear));
+  const base = stageRows.filter(({ moduleInfo }) => state.pblProgram === "all" || moduleInfo.id === state.pblProgram);
+  const query = state.pblSearch.trim().toLowerCase();
+  const matches = base.filter(({ studentInfo, application, moduleInfo }) =>
+    (state.pblStatus === "all" || application.status === state.pblStatus) &&
+    (!query || `${studentInfo.name} ${studentInfo.major} ${trackById(studentInfo.targetTrack).name} ${moduleInfo.title}`.toLowerCase().includes(query)))
+    .sort((a, b) => b.application.year - a.application.year ||
+      (b.application.appliedAt || "").localeCompare(a.application.appliedAt || "") ||
+      a.studentInfo.name.localeCompare(b.studentInfo.name, "ko"));
+  const pageCount = Math.max(1, Math.ceil(matches.length / 10));
+  const page = Math.min(state.pblPage, pageCount);
+  const visible = matches.slice((page - 1) * 10, page * 10);
+  const count = (status) => base.filter((row) => row.application.status === status).length;
+  return `<section class="view immersive-view">
+    <div class="immersive-intro"><div><p class="page-kicker">교과형 이수와 별도 관리</p><h3>몰입형 과정 운영</h3><p>과정별 신청부터 수료까지 확인하고 학생의 PBL 이력과 연결합니다.</p></div>
+      <span class="immersive-total">운영 과정 <strong>${programs.length}</strong>개</span></div>
+    <div class="immersive-metrics" aria-label="몰입형 신청 현황">
+      ${[["전체 신청", base.length], ["신청·선발", count("신청") + count("선발")], ["참여중", count("참여중")], ["수료", count("수료")]].map(([label, value]) =>
+        `<div><span>${label}</span><strong>${value}<small>명</small></strong></div>`).join("")}
+    </div>
+    <div class="immersive-layout">
+      <section class="panel immersive-programs"><div class="panel-header"><div><h3 class="panel-title">과정별 현황</h3><p class="panel-subtitle">과정을 선택하면 아래 신청자 목록이 좁혀집니다.</p></div>
+        <select id="pbl-year-filter" class="select" aria-label="모집 연도">${option("all", "전체 연도", state.pblYear)}${years.map((year) => option(String(year), `${year}년`, state.pblYear)).join("")}</select></div>
+        <div class="panel-body">
+          <div class="immersive-stage-filter" role="group" aria-label="몰입형 단계">
+            ${[["all", "전체"], ["중급형", "중급형"], ["고급형", "고급형"]].map(([id, label]) =>
+              `<button type="button" class="${state.pblStage === id ? "is-active" : ""}" data-action="pbl-stage" data-stage="${id}">${label}</button>`).join("")}
+          </div>
+          <div class="immersive-program-list">
+            <button type="button" class="immersive-program ${state.pblProgram === "all" ? "is-active" : ""}" data-action="pbl-program" data-program="all"><span><strong>전체 과정</strong><small>${state.pblStage === "all" ? "중급형·고급형 통합" : h(state.pblStage)}</small></span><span>${stageRows.length}명</span></button>
+            ${programs.filter((program) => state.pblStage === "all" || program.stage === state.pblStage).map((program) => {
+              const rows = pblApplicationRows().filter((row) => row.moduleInfo.id === program.id && (state.pblYear === "all" || String(row.application.year) === state.pblYear));
+              return `<button type="button" class="immersive-program ${state.pblProgram === program.id ? "is-active" : ""}" data-action="pbl-program" data-program="${h(program.id)}"><span><strong>${h(program.title)}</strong><small>${h(program.stage)} · ${h(program.semester)}</small></span><span><b>${rows.filter((row) => row.application.status === "수료").length}</b> 수료 <b>${rows.filter((row) => row.application.status !== "수료" && row.application.status !== "취소").length}</b> 진행</span></button>`;
+            }).join("")}
+          </div>
+        </div></section>
+      <section class="panel immersive-register"><div class="panel-header"><div><h3 class="panel-title">신청 등록</h3><p class="panel-subtitle">학생과 과정을 지정해 신청 이력을 남깁니다.</p></div></div>
+        <form id="pbl-register-form" class="panel-body immersive-form">
+          <label>학생<select class="select" name="studentId" required>${state.students.map((studentInfo) => option(studentInfo.id, `${studentInfo.name} · ${studentInfo.major}`, state.selectedStudentId)).join("")}</select></label>
+          <label>몰입형 과정<select class="select" name="moduleId" required>${programs.map((program) => option(program.id, `${program.title} · ${program.stage}`, state.pblProgram === "all" ? "pbl-ai-sprint" : state.pblProgram)).join("")}</select></label>
+          <div class="immersive-form-pair"><label>모집 연도<input class="input" type="number" name="year" min="2024" max="2100" value="${new Date().getFullYear()}" required /></label>
+            <label>운영 학기<select class="select" name="semester">${COMPLETION_SEMESTERS.map((semester) => option(semester, semester, "계절학기")).join("")}</select></label></div>
+          <label>신청일<input class="input" type="date" name="appliedAt" value="${h(todayValue())}" required /></label>
+          <label>관리 메모<textarea class="textarea" name="note" placeholder="상담 내용이나 선발 확인 사항"></textarea></label>
+          <button class="button" type="submit">${icon("plus")} 신청 등록</button>
+          ${state.pblNotice ? `<p class="immersive-notice" role="status">${h(state.pblNotice)}</p>` : ""}
+        </form></section>
+    </div>
+    <section class="panel immersive-roster"><div class="panel-header"><div><h3 class="panel-title">신청·수료자 명단</h3><p class="panel-subtitle">${matches.length}명 · 상태를 바꾸면 수료 기록이 수강이력에 반영됩니다.</p></div>
+      <div class="immersive-roster-filters"><input id="pbl-search" class="input" type="search" value="${h(state.pblSearch)}" placeholder="학생·전공·과정 검색" aria-label="신청자 검색" />
+        <select id="pbl-status-filter" class="select" aria-label="신청 상태">${option("all", "전체 상태", state.pblStatus)}${PBL_APPLICATION_STATUSES.map((status) => option(status, status, state.pblStatus)).join("")}</select></div></div>
+      <div class="panel-body"><div class="immersive-table-wrap"><table class="immersive-table"><thead><tr><th>학생</th><th>과정</th><th>모집 시기</th><th>신청일</th><th>상태</th><th>관리</th></tr></thead>
+        <tbody>${visible.map(({ studentInfo, application, moduleInfo }) => `<tr>
+          <td data-label="학생"><strong>${h(studentInfo.name)}</strong><small>${h(studentInfo.major)} · ${h(studentInfo.grade)}학년</small></td>
+          <td data-label="과정"><strong>${h(moduleInfo.title)}</strong><small>${h(moduleInfo.stage)} · ${h(trackById(studentInfo.targetTrack).name)}</small></td>
+          <td data-label="모집 시기">${application.year}년 ${h(application.semester)}</td><td data-label="신청일">${h(application.appliedAt || "기존 이수기록")}</td>
+          <td data-label="상태"><select class="select immersive-status ${application.status === "수료" ? "is-complete" : ""}" data-pbl-status="${h(application.id)}" data-student="${h(studentInfo.id)}" aria-label="${h(studentInfo.name)} ${h(moduleInfo.title)} 상태">${PBL_APPLICATION_STATUSES.map((status) => option(status, status, application.status)).join("")}</select></td>
+          <td data-label="관리"><div class="immersive-row-actions"><button type="button" class="button ghost" data-action="pbl-edit" data-id="${h(application.id)}">수정</button><button type="button" class="button ghost" data-action="pbl-open-student" data-id="${h(studentInfo.id)}">학생정보</button></div></td>
+        </tr>${state.pblEditingId === application.id ? renderPblEditRow(application) : ""}`).join("") || `<tr><td colspan="6"><div class="empty">조건에 맞는 신청 이력이 없습니다.</div></td></tr>`}</tbody></table></div>
+        ${renderNumberPagination("pbl-page", page, pageCount, matches.length, "몰입형 신청 목록 페이지")}
+      </div></section>
+    <p class="immersive-storage-note">신청·수료 정보는 현재 이 브라우저에 저장됩니다. 다른 기기 또는 담당자와 자동으로 공유되지 않습니다.</p>
+  </section>`;
+}
+
+function renderPblEditRow(application) {
+  return `<tr class="immersive-edit-row"><td colspan="6"><form id="pbl-edit-form" class="immersive-edit-form">
+    <input type="hidden" name="applicationId" value="${h(application.id)}" />
+    <label>모집 연도<input class="input" type="number" name="year" min="2024" max="2100" value="${application.year}" required /></label>
+    <label>운영 학기<select class="select" name="semester">${COMPLETION_SEMESTERS.map((semester) => option(semester, semester, application.semester)).join("")}</select></label>
+    <label>신청일<input class="input" type="date" name="appliedAt" value="${h(application.appliedAt)}" /></label>
+    <label>수료일<input class="input" type="date" name="completedAt" value="${h(application.completedAt)}" /></label>
+    <label class="immersive-edit-note">관리 메모<input class="input" name="note" value="${h(application.note)}" /></label>
+    <div class="immersive-edit-actions"><button class="button" type="submit">저장</button><button class="button secondary" type="button" data-action="pbl-edit-cancel">취소</button>
+      ${application.status !== "수료" ? state.pblDeletingId === application.id
+        ? `<button class="button danger" type="button" data-action="pbl-delete-confirm" data-id="${h(application.id)}">삭제 확인</button>`
+        : `<button class="button ghost immersive-delete" type="button" data-action="pbl-delete" data-id="${h(application.id)}">삭제</button>` : ""}</div>
+  </form></td></tr>`;
+}
+
+function findPblApplication(id) {
+  for (const studentInfo of state.students) {
+    const application = (studentInfo.pblApplications || []).find((item) => item.id === id);
+    if (application) return { studentInfo, application };
+  }
+  return null;
+}
+
+function syncPblCompletion(studentInfo, application) {
+  const completed = new Set(studentInfo.completedModules || []);
+  const records = (studentInfo.completedRecords || []).filter((item) => item.moduleId !== application.moduleId);
+  const completedApplication = (studentInfo.pblApplications || [])
+    .filter((item) => item.moduleId === application.moduleId && item.status === "수료")
+    .sort((a, b) => b.year - a.year || COMPLETION_SEMESTERS.indexOf(b.semester) - COMPLETION_SEMESTERS.indexOf(a.semester))[0];
+  if (completedApplication) {
+    completed.add(application.moduleId);
+    records.push({ moduleId: application.moduleId, year: completedApplication.year, semester: completedApplication.semester });
+  } else {
+    completed.delete(application.moduleId);
+  }
+  studentInfo.completedModules = [...completed];
+  studentInfo.completedRecords = records;
+}
+
+function registerPblApplication(form) {
+  const studentInfo = byId(state.students, form.get("studentId"));
+  const moduleInfo = byId(MODULES, form.get("moduleId"));
+  if (!studentInfo || moduleInfo?.type !== "몰입형") return;
+  const year = Number(form.get("year"));
+  const semester = form.get("semester");
+  if ((studentInfo.pblApplications || []).some((item) => item.moduleId === moduleInfo.id && item.year === year && item.semester === semester)) {
+    state.pblNotice = `${studentInfo.name} 학생의 ${year}년 ${semester} ${moduleInfo.title} 신청 이력이 이미 있습니다.`;
+    render();
+    return;
+  }
+  const application = {
+    id: `pbl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    moduleId: moduleInfo.id,
+    year,
+    semester,
+    appliedAt: form.get("appliedAt"),
+    completedAt: "",
+    status: "신청",
+    note: String(form.get("note") || "").trim()
+  };
+  studentInfo.pblApplications = [application, ...(studentInfo.pblApplications || [])];
+  state.pblStage = moduleInfo.stage;
+  state.pblProgram = moduleInfo.id;
+  state.pblYear = String(application.year);
+  state.pblStatus = "all";
+  state.pblSearch = "";
+  state.pblPage = 1;
+  state.pblNotice = `${studentInfo.name} 학생의 ${moduleInfo.title} 신청을 등록했습니다.`;
+  persist();
+  render();
+}
+
+function savePblApplication(form) {
+  const found = findPblApplication(form.get("applicationId"));
+  if (!found) return;
+  const { studentInfo, application } = found;
+  const year = Number(form.get("year"));
+  const semester = form.get("semester");
+  if (studentInfo.pblApplications.some((item) => item.id !== application.id && item.moduleId === application.moduleId && item.year === year && item.semester === semester)) {
+    state.pblNotice = "동일 학생·과정·모집 시기의 신청 이력이 이미 있습니다.";
+    render();
+    return;
+  }
+  application.year = year;
+  application.semester = semester;
+  application.appliedAt = form.get("appliedAt");
+  application.completedAt = form.get("completedAt");
+  application.note = String(form.get("note") || "").trim();
+  syncPblCompletion(studentInfo, application);
+  state.pblEditingId = null;
+  state.pblDeletingId = null;
+  state.pblNotice = `${studentInfo.name} 학생의 신청 정보를 수정했습니다.`;
+  persist();
+  render();
 }
 
 function renderHistory() {
@@ -4056,6 +4277,58 @@ function riskClass(risk) {
 
 function handleAction(target) {
   const action = target.dataset.action;
+  if (action === "pbl-stage") {
+    state.pblStage = target.dataset.stage;
+    if (state.pblProgram !== "all" && state.pblStage !== "all" && byId(MODULES, state.pblProgram)?.stage !== state.pblStage) state.pblProgram = "all";
+    state.pblPage = 1;
+    render();
+    return;
+  }
+  if (action === "pbl-program") {
+    state.pblProgram = target.dataset.program;
+    state.pblPage = 1;
+    render();
+    return;
+  }
+  if (action === "pbl-page") {
+    state.pblPage = Number(target.dataset.page) || 1;
+    render();
+    return;
+  }
+  if (action === "pbl-edit") {
+    state.pblEditingId = state.pblEditingId === target.dataset.id ? null : target.dataset.id;
+    state.pblDeletingId = null;
+    render();
+    return;
+  }
+  if (action === "pbl-edit-cancel") {
+    state.pblEditingId = null;
+    state.pblDeletingId = null;
+    render();
+    return;
+  }
+  if (action === "pbl-delete") {
+    state.pblDeletingId = target.dataset.id;
+    render();
+    return;
+  }
+  if (action === "pbl-delete-confirm") {
+    const found = findPblApplication(target.dataset.id);
+    if (!found || found.application.status === "수료") return;
+    found.studentInfo.pblApplications = found.studentInfo.pblApplications.filter((item) => item.id !== found.application.id);
+    state.pblNotice = `${found.studentInfo.name} 학생의 신청 이력을 삭제했습니다.`;
+    state.pblEditingId = null;
+    state.pblDeletingId = null;
+    persist();
+    render();
+    return;
+  }
+  if (action === "pbl-open-student") {
+    state.selectedStudentId = target.dataset.id;
+    state.view = "students";
+    render();
+    return;
+  }
   if (action === "operations-focus") {
     state.dashboardFocus = state.dashboardFocus === target.dataset.focus ? null : target.dataset.focus;
     render();
@@ -4286,6 +4559,29 @@ function handleAction(target) {
       s.completedRecords = (s.completedRecords || []).filter((record) => record.moduleId !== id);
     }
     s.completedModules = [...set];
+    if (byId(MODULES, id)?.type === "몰입형") {
+      s.pblApplications ||= [];
+      const record = activeCompletionRecord(id);
+      let application = s.pblApplications.find((item) => item.moduleId === id && item.year === record.year && item.semester === record.semester)
+        || s.pblApplications.find((item) => item.moduleId === id && item.status !== "수료");
+      if (!application && target.checked) {
+        application = { id: `pbl-${Date.now()}`, moduleId: id, year: record.year,
+          semester: record.semester, appliedAt: "", completedAt: todayValue(), status: "수료", note: "수강이력에서 등록" };
+        s.pblApplications.push(application);
+      } else if (target.checked && application) {
+        application.status = "수료";
+        application.completedAt = todayValue();
+        application.year = record.year;
+        application.semester = record.semester;
+      }
+      if (!target.checked) {
+        s.pblApplications.filter((item) => item.moduleId === id && item.status === "수료").forEach((item) => {
+          item.status = "참여중";
+          item.completedAt = "";
+        });
+      }
+      if (application) syncPblCompletion(s, application);
+    }
     persist();
     render();
   }
@@ -4367,6 +4663,32 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("change", (event) => {
   if (event.target.dataset.action === "toggle-module") {
     handleAction(event.target);
+  }
+
+  if (event.target.dataset.pblStatus) {
+    const found = findPblApplication(event.target.dataset.pblStatus);
+    if (!found) return;
+    found.application.status = event.target.value;
+    found.application.completedAt = event.target.value === "수료" ? found.application.completedAt || todayValue() : "";
+    syncPblCompletion(found.studentInfo, found.application);
+    state.pblNotice = `${found.studentInfo.name} 학생의 상태를 ${event.target.value}(으)로 변경했습니다.`;
+    persist();
+    render();
+    return;
+  }
+
+  if (event.target.id === "pbl-year-filter") {
+    state.pblYear = event.target.value;
+    state.pblPage = 1;
+    render();
+    return;
+  }
+
+  if (event.target.id === "pbl-status-filter") {
+    state.pblStatus = event.target.value;
+    state.pblPage = 1;
+    render();
+    return;
   }
 
   if (event.target.dataset.reviewField) {
@@ -4467,6 +4789,16 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("input", (event) => {
+  if (event.target.id === "pbl-search") {
+    const position = event.target.selectionStart;
+    state.pblSearch = event.target.value;
+    state.pblPage = 1;
+    render();
+    const input = document.getElementById("pbl-search");
+    input?.focus();
+    input?.setSelectionRange(position, position);
+    return;
+  }
   if (event.target.dataset.reviewField) {
     updateTranscriptReviewField(event.target.dataset.reviewField, event.target.value);
     return;
@@ -4492,6 +4824,17 @@ document.addEventListener("input", (event) => {
 });
 
 document.addEventListener("submit", async (event) => {
+  if (event.target.id === "pbl-register-form") {
+    event.preventDefault();
+    registerPblApplication(new FormData(event.target));
+    return;
+  }
+
+  if (event.target.id === "pbl-edit-form") {
+    event.preventDefault();
+    savePblApplication(new FormData(event.target));
+    return;
+  }
   if (event.target.id === "transcript-upload-form") {
     event.preventDefault();
     await handleTranscriptUpload(event.target);
