@@ -1002,7 +1002,7 @@ function renderDashboard() {
   return `
     <section class="view operations-dashboard">
       <div class="operations-heading">
-        <div><h3 class="panel-title">교육과정 운영 현황</h3><p class="panel-subtitle">이수 현황을 확인하고 다음 몰입형 과정 상담 대상자를 찾습니다.</p></div>
+        <div><h3 class="panel-title">부트캠프 수료 현황</h3><p class="panel-subtitle">단계별 수료와 학생의 다음 과정을 함께 확인합니다.</p></div>
         <div class="filter-group">
           <button type="button" class="button secondary" data-action="set-view" data-view="completion">${icon("check")} 수료 판정</button>
           <select id="dashboard-year-filter" class="select" aria-label="대시보드 연도">
@@ -1016,9 +1016,10 @@ function renderDashboard() {
         </div>
       </div>
       ${renderOperationsSummary(rows)}
-      ${renderOperationsTrackTable(rows)}
+      ${renderDashboardJourney()}
       ${renderOperationsWorklist(rows)}
       ${renderOperationsReport()}
+      ${renderOperationsTrackTable(rows)}
       <details class="panel operations-details">
         <summary>교육과정 세부 대시보드와 성적증명서 현황</summary>
         <div class="panel-body">${renderCurrentTrackOverview(dashboardStudents())}${renderTranscriptDashboard()}</div>
@@ -1103,15 +1104,40 @@ function renderOperationsSummary(rows) {
         const applicable = rows.filter((student) => operationsProgress(student, item.stage));
         const completed = item.id === "all" ? rows.length : applicable.filter((student) => operationsNewlyCompleted(student, item.stage)).length;
         const progress = applicable.filter((student) => operationsProgress(student, item.stage)?.status === "progress").length;
+        const average = applicable.length ? Math.round(applicable.reduce((sum, student) => sum + operationsProgress(student, item.stage).rate, 0) / applicable.length) : 0;
         const active = state.dashboardFocus === item.id;
         return `<button type="button" class="operations-stat ${active ? "is-active" : ""}" data-action="operations-focus" data-focus="${item.id}" style="--stat-color:${item.color}" aria-expanded="${active}">
           <span>${item.label}</span><strong>${completed}<small>명</small></strong>
           <span class="operations-stat-foot">${item.id === "all" ? "등록된 학생" : state.dashboardYear === "all" ? "누적 이수" : "선택 기간 완료"}${item.id === "all" ? "" : ` · 이수중 ${progress}명`}</span>
+          ${item.stage ? `<span class="operations-stat-progress"><span class="progress"><span style="width:${average}%;--bar-color:${item.color}"></span></span><small>평균 ${average}%</small></span>` : `<span class="operations-stat-progress is-empty" aria-hidden="true"></span>`}
         </button>`;
       }).join("")}
     </section>
     ${renderOperationsFocus(rows)}
   `;
+}
+
+function renderDashboardJourney() {
+  const student = selectedStudent();
+  const track = trackById(student.targetTrack);
+  const stages = STAGES.map((stage) => ({ stage, info: completionStageInfo(student, stage) }));
+  const next = stages.flatMap(({ stage, info }) => info ? info.pending.map((module) => ({ stage, module })) : [])[0];
+  const advanced = stages[2].info;
+  return `<section class="panel dashboard-journey" aria-label="학생 학습 경로">
+    <div class="panel-header dashboard-journey-header">
+      <div><p class="page-kicker">선택 학생 · ${h(track.name)}</p><h3 class="panel-title">${h(student.name)} 학생 학습 경로</h3><p class="panel-subtitle">${h(student.major)} · ${h(student.grade)}학년 · ${h(dashboardTermLabel())} 기준</p></div>
+      <div class="filter-group"><button type="button" class="button secondary" data-action="dashboard-open-history">${icon("history")} 수강이력</button><button type="button" class="button" data-action="operations-report" data-id="${h(student.id)}">상담 레포트</button></div>
+    </div>
+    <div class="dashboard-journey-stages">
+      ${stages.map(({ stage, info }) => `<button type="button" class="dashboard-journey-stage ${info ? `is-${info.status}` : "is-unavailable"}" data-action="dashboard-stage-detail" data-stage="${h(stage)}" aria-label="${h(stage)} ${info ? `${h(info.label)} ${info.progress.rate}%` : "해당 없음"} 수료 판정 보기">
+        <span class="dashboard-journey-stage-head"><strong>${h(stage)}</strong><span>${info ? h(info.label) : "해당 없음"}</span></span>
+        <span class="dashboard-journey-stage-rate">${info ? `${info.progress.rate}%` : "-"}</span>
+        <span class="progress"><span style="width:${info ? info.progress.rate : 0}%;--bar-color:var(--journey-color)"></span></span>
+        <small>${info ? `${info.progress.count}/${info.progress.total}개 필수 모듈` : "개설 과정 없음"}${stage === "고급" && info ? " · 3단계 합산" : ""}</small>
+      </button>`).join("")}
+    </div>
+    <div class="dashboard-journey-next"><div><small>다음 이수</small><strong>${next ? `${h(next.module.title)} · ${h(next.stage)}` : "필수 모듈 이수 완료"}</strong></div><div><small>고급 수료 판정</small><strong>${advanced ? h(advanced.label) : "해당 과정 없음"}</strong></div></div>
+  </section>`;
 }
 
 function renderOperationsFocus(rows) {
@@ -4528,6 +4554,19 @@ function handleAction(target) {
     state.dashboardReportStudentId = target.dataset.id;
     render();
     document.getElementById("operations-report")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (action === "dashboard-open-history") {
+    state.view = "history";
+    render();
+    return;
+  }
+  if (action === "dashboard-stage-detail") {
+    state.completionStage = target.dataset.stage;
+    state.completionStatus = "all";
+    state.completionPage = 1;
+    state.view = "completion";
+    render();
     return;
   }
   if (action === "operations-close-report") {

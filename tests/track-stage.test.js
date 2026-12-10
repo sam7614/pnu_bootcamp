@@ -17,12 +17,14 @@ const context = {
 vm.runInNewContext(`${source}\nglobalThis.testing = {
   modules: MODULES, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
-  filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary
+  filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
+  renderDashboardJourney, renderDashboard
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
-  filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary } = context.testing;
+  filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
+  renderDashboardJourney, renderDashboard } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -125,4 +127,25 @@ test("수료 판정 화면은 학생을 10명씩 보여주고 단계 상태로 �
   state.completionSearch = "";
   state.completionStatus = "all";
   state.completionPage = 1;
+});
+
+test("선택 학생 학습 경로는 고급 선행 미충족과 다음 이수 과정을 보여준다", () => {
+  const previousStudents = state.students;
+  const previousId = state.selectedStudentId;
+  const advanced = trackStageOwnModules("cloud", "고급").map((item) => item.id);
+  state.students = [fixture("cloud", advanced)];
+  state.selectedStudentId = "test-student";
+  const html = renderDashboardJourney();
+  assert.match(html, /선행 미충족/);
+  assert.match(html, /다음 이수/);
+  assert.match(html, /data-action="dashboard-stage-detail" data-stage="고급"/);
+  assert.match(html, /상담 레포트/);
+  state.students = previousStudents;
+  state.selectedStudentId = previousId;
+});
+
+test("첫 대시보드는 학생 경로와 상담 대상을 트랙 상세보다 먼저 배치한다", () => {
+  const html = renderDashboard();
+  assert.ok(html.indexOf("dashboard-journey") < html.indexOf("operations-worklist"));
+  assert.ok(html.indexOf("operations-worklist") < html.indexOf("operations-track-panel"));
 });

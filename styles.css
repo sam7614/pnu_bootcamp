@@ -409,6 +409,116 @@ button {
   font-size: 13px;
 }
 
+.operations-stat-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 15px;
+}
+
+.operations-stat-progress .progress {
+  flex: 1;
+  min-width: 0;
+}
+
+.operations-stat-progress small {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.dashboard-journey-header .filter-group {
+  flex-wrap: wrap;
+}
+
+.dashboard-journey-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 20px 24px;
+}
+
+.dashboard-journey-stage {
+  --journey-color: var(--primary);
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+  padding: 2px 20px;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--line);
+  font: inherit;
+}
+
+.dashboard-journey-stage:first-child { padding-left: 0; }
+.dashboard-journey-stage:last-child { padding-right: 0; border-right: 0; }
+.dashboard-journey-stage.is-completed { --journey-color: var(--success); }
+.dashboard-journey-stage.is-blocked { --journey-color: var(--danger); }
+.dashboard-journey-stage.is-unavailable { --journey-color: var(--line-strong); }
+
+.dashboard-journey-stage:hover,
+.dashboard-journey-stage:focus-visible {
+  color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.dashboard-journey-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.dashboard-journey-stage-head span {
+  color: var(--journey-color);
+  font-weight: 800;
+  text-align: right;
+}
+
+.dashboard-journey-stage-rate {
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dashboard-journey-stage > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dashboard-journey-next {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+
+.dashboard-journey-next > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dashboard-journey-next small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.dashboard-journey-next strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
 .completion-heading {
   display: flex;
   align-items: end;
@@ -3623,6 +3733,27 @@ button {
 }
 
 @media (max-width: 720px) {
+  .dashboard-journey-stages {
+    grid-template-columns: 1fr;
+    padding: 8px 16px;
+  }
+
+  .dashboard-journey-stage,
+  .dashboard-journey-stage:first-child,
+  .dashboard-journey-stage:last-child {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 12px;
+    padding: 13px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .dashboard-journey-stage:last-child { border-bottom: 0; }
+  .dashboard-journey-stage-head { align-self: center; }
+  .dashboard-journey-stage-rate { font-size: 21px; }
+  .dashboard-journey-stage .progress { grid-column: 1 / -1; }
+  .dashboard-journey-next { grid-template-columns: 1fr; gap: 9px; padding: 13px 16px; }
+
   .completion-heading {
     align-items: stretch;
     flex-direction: column;
