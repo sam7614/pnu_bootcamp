@@ -1093,10 +1093,10 @@ function operationsNewlyCompleted(student, stage) {
 
 function renderOperationsSummary(rows) {
   const metrics = [
-    { id: "all", label: "관리 학생", stage: null, color: "#16447f" },
-    { id: "초급", label: "초급 이수", stage: "초급", color: "#0f9f8f" },
-    { id: "중급", label: "중급 이수", stage: "중급", color: "#d55f35" },
-    { id: "고급", label: "고급 이수", stage: "고급", color: "#6953a4" }
+    { id: "all", label: "관리 학생", stage: null, color: "#263b40", icon: "users" },
+    { id: "초급", label: "초급 이수", stage: "초급", color: "#169b83", icon: "check" },
+    { id: "중급", label: "중급 이수", stage: "중급", color: "#4c91aa", icon: "history" },
+    { id: "고급", label: "고급 이수", stage: "고급", color: "#e64c3d", icon: "spark" }
   ];
   return `
     <section class="operations-summary" aria-label="연도별 이수 현황">
@@ -1107,7 +1107,7 @@ function renderOperationsSummary(rows) {
         const average = applicable.length ? Math.round(applicable.reduce((sum, student) => sum + operationsProgress(student, item.stage).rate, 0) / applicable.length) : 0;
         const active = state.dashboardFocus === item.id;
         return `<button type="button" class="operations-stat ${active ? "is-active" : ""}" data-action="operations-focus" data-focus="${item.id}" style="--stat-color:${item.color}" aria-expanded="${active}">
-          <span>${item.label}</span><strong>${completed}<small>명</small></strong>
+          <span class="operations-stat-head"><span class="operations-stat-icon">${icon(item.icon)}</span><span>${item.label}</span></span><strong>${completed}<small>명</small></strong>
           <span class="operations-stat-foot">${item.id === "all" ? "등록된 학생" : state.dashboardYear === "all" ? "누적 이수" : "선택 기간 완료"}${item.id === "all" ? "" : ` · 이수중 ${progress}명`}</span>
           ${item.stage ? `<span class="operations-stat-progress"><span class="progress"><span style="width:${average}%;--bar-color:${item.color}"></span></span><small>평균 ${average}%</small></span>` : `<span class="operations-stat-progress is-empty" aria-hidden="true"></span>`}
         </button>`;
