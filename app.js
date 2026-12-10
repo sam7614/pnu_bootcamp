@@ -374,6 +374,12 @@ const state = {
   dashboardTrack: "all",
   dashboardTrackStage: null,
   dashboardTrackStatus: "all",
+  completionSearch: "",
+  completionTrack: "all",
+  completionStage: "고급",
+  completionStatus: "all",
+  completionPage: 1,
+  completionExpandedStudentId: null,
   dashboardAudience: "outreach",
   dashboardProgram: "pbl-cloud",
   dashboardOutreachDate: "",
@@ -703,6 +709,7 @@ function render() {
         <nav aria-label="주요 메뉴">
           <ul class="nav-list">
             ${navButton("dashboard", "대시보드", "dashboard")}
+            ${navButton("completion", "수료 판정", "check")}
             ${navButton("students", "학생관리", "users")}
             ${navButton("history", "수강이력", "history")}
             ${navButton("immersive", "몰입형 관리", "check")}
@@ -971,6 +978,7 @@ function updateGlobalSearchResultsSlot() {
 function pageTitle() {
   return {
     dashboard: "운영 대시보드",
+    completion: "단계별 수료 판정",
     students: "관리자 학생관리",
     history: "모듈 단위 수강이력",
     immersive: "몰입형 신청·수료 관리",
@@ -980,6 +988,7 @@ function pageTitle() {
 }
 
 function renderView() {
+  if (state.view === "completion") return renderCompletionManagement();
   if (state.view === "students") return renderStudents();
   if (state.view === "history") return renderHistory();
   if (state.view === "immersive") return renderImmersiveManagement();
@@ -995,6 +1004,7 @@ function renderDashboard() {
       <div class="operations-heading">
         <div><h3 class="panel-title">교육과정 운영 현황</h3><p class="panel-subtitle">이수 현황을 확인하고 다음 몰입형 과정 상담 대상자를 찾습니다.</p></div>
         <div class="filter-group">
+          <button type="button" class="button secondary" data-action="set-view" data-view="completion">${icon("check")} 수료 판정</button>
           <select id="dashboard-year-filter" class="select" aria-label="대시보드 연도">
             ${option("all", "전체 연도", state.dashboardYear)}
             ${COMPLETION_YEARS.map((year) => option(String(year), `${year}년`, state.dashboardYear)).join("")}
@@ -1082,7 +1092,7 @@ function operationsNewlyCompleted(student, stage) {
 
 function renderOperationsSummary(rows) {
   const metrics = [
-    { id: "all", label: "전체 트랙 이수", stage: null, color: "#16447f" },
+    { id: "all", label: "관리 학생", stage: null, color: "#16447f" },
     { id: "초급", label: "초급 이수", stage: "초급", color: "#0f9f8f" },
     { id: "중급", label: "중급 이수", stage: "중급", color: "#d55f35" },
     { id: "고급", label: "고급 이수", stage: "고급", color: "#6953a4" }
@@ -1091,12 +1101,12 @@ function renderOperationsSummary(rows) {
     <section class="operations-summary" aria-label="연도별 이수 현황">
       ${metrics.map((item) => {
         const applicable = rows.filter((student) => operationsProgress(student, item.stage));
-        const completed = applicable.filter((student) => operationsNewlyCompleted(student, item.stage)).length;
+        const completed = item.id === "all" ? rows.length : applicable.filter((student) => operationsNewlyCompleted(student, item.stage)).length;
         const progress = applicable.filter((student) => operationsProgress(student, item.stage)?.status === "progress").length;
         const active = state.dashboardFocus === item.id;
         return `<button type="button" class="operations-stat ${active ? "is-active" : ""}" data-action="operations-focus" data-focus="${item.id}" style="--stat-color:${item.color}" aria-expanded="${active}">
           <span>${item.label}</span><strong>${completed}<small>명</small></strong>
-          <span class="operations-stat-foot">${state.dashboardYear === "all" ? "누적 이수" : "선택 기간 완료"} · 이수중 ${progress}명</span>
+          <span class="operations-stat-foot">${item.id === "all" ? "등록된 학생" : state.dashboardYear === "all" ? "누적 이수" : "선택 기간 완료"}${item.id === "all" ? "" : ` · 이수중 ${progress}명`}</span>
         </button>`;
       }).join("")}
     </section>
@@ -1107,12 +1117,117 @@ function renderOperationsSummary(rows) {
 function renderOperationsFocus(rows) {
   if (!state.dashboardFocus) return "";
   const stage = state.dashboardFocus === "all" ? null : state.dashboardFocus;
-  const matches = rows.filter((student) => operationsNewlyCompleted(student, stage));
+  const matches = stage ? rows.filter((student) => operationsNewlyCompleted(student, stage)) : rows;
   return `<section class="panel operations-focus">
-    <div class="panel-header"><div><h3 class="panel-title">${stage || "전체 트랙"} 이수자</h3><p class="panel-subtitle">선택 기간에 이수를 완료한 학생 ${matches.length}명</p></div>
+    <div class="panel-header"><div><h3 class="panel-title">${stage ? `${stage} 이수자` : "관리 학생"}</h3><p class="panel-subtitle">${stage ? "선택 기간에 이수를 완료한" : "현재 등록된"} 학생 ${matches.length}명</p></div>
       <button type="button" class="button secondary" data-action="operations-focus" data-focus="${state.dashboardFocus}">닫기</button></div>
     <div class="operations-person-grid panel-body">${matches.map((student) => `<button type="button" class="operations-person" data-action="operations-report" data-id="${h(student.id)}">
       <strong>${h(student.name)}</strong><span>${h(trackById(student.targetTrack).name)} · ${h(student.major)}</span></button>`).join("") || '<p class="empty-inline">해당 기간 이수자가 없습니다.</p>'}</div>
+  </section>`;
+}
+
+function completionStageInfo(student, stage) {
+  const ownModules = trackStageOwnModules(student.targetTrack, stage);
+  if (!ownModules.length) return null;
+  const doneIds = operationsModuleRecords(student, ownModules);
+  const done = ownModules.filter((item) => doneIds.has(item.id));
+  const pending = ownModules.filter((item) => !doneIds.has(item.id));
+  const progress = operationsProgress(student, stage);
+  const blocked = stage === "고급" && !pending.length && progress.status !== "completed";
+  return {
+    done,
+    pending,
+    progress,
+    status: blocked ? "blocked" : progress.status,
+    label: blocked ? "선행 미충족" : progress.status === "completed" ? "수료" : progress.status === "progress" ? "이수중" : "미착수"
+  };
+}
+
+function completionScopeStudents() {
+  const query = state.completionSearch.trim().toLocaleLowerCase("ko");
+  return state.students.filter((student) => {
+    const track = trackById(student.targetTrack);
+    return (state.completionTrack === "all" || track.id === state.completionTrack) &&
+      (!query || `${student.name} ${student.major} ${track.name}`.toLocaleLowerCase("ko").includes(query));
+  });
+}
+
+function filteredCompletionStudents() {
+  return completionScopeStudents().filter((student) => {
+    if (state.completionStatus === "all") return true;
+    return completionStageInfo(student, state.completionStage)?.status === state.completionStatus;
+  });
+}
+
+function renderCompletionManagement() {
+  const scope = completionScopeStudents();
+  const rows = filteredCompletionStudents();
+  const pageCount = Math.max(1, Math.ceil(rows.length / DASHBOARD_PAGE_SIZE));
+  const page = Math.min(state.completionPage, pageCount);
+  const visible = rows.slice((page - 1) * DASHBOARD_PAGE_SIZE, page * DASHBOARD_PAGE_SIZE);
+  return `<section class="view completion-view">
+    <div class="completion-heading">
+      <div><h3 class="panel-title">초급·중급·고급 수료 현황</h3><p class="panel-subtitle">${h(dashboardTermLabel())} 기준 누적 판정 · 고급 수료는 같은 트랙의 초급·중급·고급 필수 과정을 모두 마쳐야 인정됩니다.</p></div>
+      <div class="filter-group">
+        <select id="completion-year-filter" class="select" aria-label="수료 판정 기준 연도">${option("all", "전체 연도", state.dashboardYear)}${COMPLETION_YEARS.map((year) => option(String(year), `${year}년`, state.dashboardYear)).join("")}</select>
+        <select id="completion-semester-filter" class="select" aria-label="수료 판정 기준 학기">${option("all", "전체 학기", state.dashboardSemester)}${COMPLETION_SEMESTERS.map((semester) => option(semester, semester, state.dashboardSemester)).join("")}</select>
+      </div>
+    </div>
+    <div class="completion-summary" aria-label="단계별 수료 인원">
+      ${STAGES.map((stage) => {
+        const applicable = scope.map((student) => completionStageInfo(student, stage)).filter(Boolean);
+        const finished = applicable.filter((info) => info.status === "completed").length;
+        const blocked = applicable.filter((info) => info.status === "blocked").length;
+        return `<div class="completion-summary-item" data-stage="${h(stage)}"><span>${h(stage)} 수료</span><strong>${finished}<small>명</small></strong><span>${applicable.length}명 대상${stage === "고급" ? ` · 선행 미충족 ${blocked}명` : ""}</span></div>`;
+      }).join("")}
+    </div>
+    <section class="panel completion-panel">
+      <div class="panel-header"><div><h3 class="panel-title">학생별 수료 판정</h3><p class="panel-subtitle">단계별 수료 여부와 남은 모듈을 확인합니다.</p></div></div>
+      <div class="panel-body">
+        <div class="completion-filters">
+          <input id="completion-search" class="input" type="search" value="${h(state.completionSearch)}" placeholder="학생명, 학과, 트랙 검색" aria-label="수료 판정 학생 검색" />
+          <select id="completion-track-filter" class="select" aria-label="수료 판정 트랙">${option("all", "전체 트랙", state.completionTrack)}${TRACKS.map((track) => option(track.id, track.name, state.completionTrack)).join("")}</select>
+          <select id="completion-status-filter" class="select" aria-label="수료 상태">${option("all", "전체 상태", state.completionStatus)}${option("completed", "수료", state.completionStatus)}${option("progress", "이수중", state.completionStatus)}${option("not-started", "미착수", state.completionStatus)}${state.completionStage === "고급" ? option("blocked", "선행 미충족", state.completionStatus) : ""}</select>
+        </div>
+        <div class="completion-stage-tabs" role="group" aria-label="수료 상태 필터 단계">
+          ${STAGES.map((stage) => `<button type="button" class="segment ${state.completionStage === stage ? "is-active" : ""}" data-action="completion-stage" data-stage="${h(stage)}" aria-pressed="${state.completionStage === stage}">${h(stage)}</button>`).join("")}
+        </div>
+        <div class="completion-list-head"><span>학생 · 트랙</span>${STAGES.map((stage) => `<span>${h(stage)}</span>`).join("")}</div>
+        <div class="completion-list">${visible.map(renderCompletionStudent).join("") || `<div class="empty">선택한 조건의 학생이 없습니다.</div>`}</div>
+        ${renderNumberPagination("completion-page", page, pageCount, rows.length, "수료 판정 학생 목록 페이지")}
+      </div>
+    </section>
+  </section>`;
+}
+
+function renderCompletionStudent(student) {
+  const expanded = state.completionExpandedStudentId === student.id;
+  const track = trackById(student.targetTrack);
+  return `<article class="completion-student ${expanded ? "is-expanded" : ""}">
+    <button type="button" class="completion-student-toggle" data-action="completion-toggle" data-id="${h(student.id)}" aria-expanded="${expanded}">
+      <span class="completion-identity"><strong>${h(student.name)}</strong><small>${h(student.major)} · ${h(student.grade)}학년 · ${h(track.name)}</small></span>
+      ${STAGES.map((stage) => {
+        const info = completionStageInfo(student, stage);
+        return `<span class="completion-stage-status ${info ? `is-${info.status}` : "is-unavailable"}"><strong>${info ? h(info.label) : "해당 없음"}</strong><small>${info ? `${info.progress.rate}%` : ""}</small></span>`;
+      }).join("")}
+    </button>
+    ${expanded ? `<div class="completion-student-detail">
+      <div class="completion-detail-grid">${STAGES.map((stage) => renderCompletionStageDetail(student, stage)).join("")}</div>
+      <button type="button" class="button secondary" data-action="completion-open-history" data-id="${h(student.id)}">${icon("history")} 수강이력 수정</button>
+    </div>` : ""}
+  </article>`;
+}
+
+function renderCompletionStageDetail(student, stage) {
+  const info = completionStageInfo(student, stage);
+  if (!info) return `<section class="completion-detail-stage"><h4>${h(stage)}</h4><p>해당 트랙에 개설된 과정 없음</p></section>`;
+  const prior = stage === "고급" ? STAGES.slice(0, 2).filter((item) => completionStageInfo(student, item)?.status !== "completed") : [];
+  return `<section class="completion-detail-stage">
+    <div class="completion-detail-head"><h4>${h(stage)}</h4><strong>${h(info.label)}</strong></div>
+    <p>${stage === "고급" ? `고급 교과 ${info.done.length}/${info.done.length + info.pending.length}개 · 전체 단계 ${info.progress.count}/${info.progress.total}개` : `${info.done.length}/${info.done.length + info.pending.length}개 모듈 이수`}</p>
+    ${prior.length ? `<p class="completion-blocker">고급 수료 전 ${prior.map(h).join("·")} 수료 필요</p>` : ""}
+    <div class="completion-course-group"><small>이수 완료</small><p>${info.done.map((item) => h(item.title)).join(" · ") || "없음"}</p></div>
+    <div class="completion-course-group"><small>남은 과정</small><p>${info.pending.map((item) => h(item.title)).join(" · ") || "없음"}</p></div>
   </section>`;
 }
 
@@ -4363,6 +4478,31 @@ function handleAction(target) {
     render();
     return;
   }
+  if (action === "completion-stage") {
+    state.completionStage = target.dataset.stage;
+    state.completionStatus = "all";
+    state.completionPage = 1;
+    render();
+    return;
+  }
+  if (action === "completion-toggle") {
+    state.completionExpandedStudentId = state.completionExpandedStudentId === target.dataset.id ? null : target.dataset.id;
+    render();
+    return;
+  }
+  if (action === "completion-page") {
+    state.completionPage = Number(target.dataset.page) || 1;
+    state.completionExpandedStudentId = null;
+    render();
+    return;
+  }
+  if (action === "completion-open-history") {
+    state.selectedStudentId = target.dataset.id;
+    state.trackFilter = "all";
+    state.view = "history";
+    render();
+    return;
+  }
   if (action === "operations-focus") {
     state.dashboardFocus = state.dashboardFocus === target.dataset.focus ? null : target.dataset.focus;
     render();
@@ -4771,6 +4911,37 @@ document.addEventListener("change", (event) => {
     render();
   }
 
+  if (event.target.id === "completion-year-filter") {
+    state.dashboardYear = event.target.value;
+    state.completionPage = 1;
+    render();
+    return;
+  }
+
+  if (event.target.id === "completion-semester-filter") {
+    state.dashboardSemester = event.target.value;
+    if (state.dashboardYear === "all" && state.dashboardSemester !== "all") {
+      state.dashboardYear = String(COMPLETION_YEARS[COMPLETION_YEARS.length - 1]);
+    }
+    state.completionPage = 1;
+    render();
+    return;
+  }
+
+  if (event.target.id === "completion-track-filter") {
+    state.completionTrack = event.target.value;
+    state.completionPage = 1;
+    render();
+    return;
+  }
+
+  if (event.target.id === "completion-status-filter") {
+    state.completionStatus = event.target.value;
+    state.completionPage = 1;
+    render();
+    return;
+  }
+
   if (event.target.id === "history-semester-filter") {
     state.historySemester = event.target.value;
     render();
@@ -4826,6 +4997,16 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("input", (event) => {
+  if (event.target.id === "completion-search") {
+    const position = event.target.selectionStart;
+    state.completionSearch = event.target.value;
+    state.completionPage = 1;
+    render();
+    const input = document.getElementById("completion-search");
+    input?.focus();
+    input?.setSelectionRange(position, position);
+    return;
+  }
   if (event.target.id === "pbl-search") {
     const position = event.target.selectionStart;
     state.pblSearch = event.target.value;

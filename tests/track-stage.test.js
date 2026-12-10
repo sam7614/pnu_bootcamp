@@ -16,11 +16,13 @@ const context = {
 };
 vm.runInNewContext(`${source}\nglobalThis.testing = {
   modules: MODULES, state, trackStageOwnModules, operationsProgress,
-  operationsNewlyCompleted, renderOperationsTrackTable
+  operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
+  filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
-  operationsNewlyCompleted, renderOperationsTrackTable } = context.testing;
+  operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
+  filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -85,4 +87,42 @@ test("트랙별 현황 표가 단계별 이수와 미개설 단계를 구분한�
   assert.match(html, /data-track="cloud" data-stage="고급" data-status="completed"/);
   assert.match(html, /융합 AI/);
   assert.match(html, /해당 단계 과정 없음/);
+});
+
+test("고급 교과를 모두 마쳐도 초급·중급이 남으면 선행 미충족으로 표시한다", () => {
+  const advanced = trackStageOwnModules("cloud", "고급").map((item) => item.id);
+  const student = fixture("cloud", advanced);
+  assert.equal(completionStageInfo(student, "고급").status, "blocked");
+  assert.equal(completionStageInfo(student, "고급").label, "선행 미충족");
+  assert.equal(completionStageInfo(student, "중급").status, "not-started");
+});
+
+test("관리 학생 지표는 트랙 전체 수료자가 아닌 등록 학생 수를 보여준다", () => {
+  const html = renderOperationsSummary([fixture("cloud", []), fixture("fusion", [])]);
+  assert.match(html, /관리 학생/);
+  assert.match(html, /<strong>2<small>명<\/small><\/strong>/);
+  assert.doesNotMatch(html, /전체 트랙 이수/);
+});
+
+test("수료 판정 화면은 학생을 10명씩 보여주고 단계 상태로 필터링한다", () => {
+  const previous = state.students;
+  state.students = Array.from({ length: 21 }, (_, index) => ({
+    ...fixture("cloud", []), id: `test-${index}`, name: `학생${index}`
+  }));
+  state.completionSearch = "";
+  state.completionTrack = "all";
+  state.completionStage = "고급";
+  state.completionStatus = "all";
+  state.completionPage = 1;
+  assert.equal((renderCompletionManagement().match(/data-action="completion-toggle"/g) || []).length, 10);
+  state.completionPage = 3;
+  assert.equal((renderCompletionManagement().match(/data-action="completion-toggle"/g) || []).length, 1);
+  state.completionSearch = "학생20";
+  assert.equal(filteredCompletionStudents().length, 1);
+  state.completionStatus = "completed";
+  assert.equal(filteredCompletionStudents().length, 0);
+  state.students = previous;
+  state.completionSearch = "";
+  state.completionStatus = "all";
+  state.completionPage = 1;
 });
