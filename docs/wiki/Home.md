@@ -20,7 +20,8 @@
 
 - Vercel 배포 페이지: https://pnu-bootcamp-student-management.vercel.app
 - GitHub 저장소: https://github.com/sam7614/pnu_bootcamp
-- GitHub 업로드 PR: https://github.com/sam7614/pnu_bootcamp/pull/1
+- GitHub 배포 브랜치: `main`
+- 공유 데이터: Supabase에서 실제 학생과 가상 학생을 별도 관리
 
 ## Wiki 목차
 
