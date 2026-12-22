@@ -152,8 +152,14 @@ const StudentReport = (() => {
     const employmentX = left + 743;
     box(employmentX, y - 17, 353, 192, "#f1e9dc", 12);
     text(employment.title, employmentX + 20, y + 17, 25, { weight: 700 });
-    text("채용 공고 자료 대기 중", employmentX + 20, y + 57, 20, { maxWidth: 313 });
-    text(employment.details, employmentX + 20, y + 89, 17, { color: muted, maxWidth: 313 });
+    const occupationLinks = employment.jobs.length ? employment.jobs.slice(0, 3) :
+      [{ title: "커리어넷 직업백과", url: employment.source }];
+    occupationLinks.forEach((item, index) => {
+      const row = y + 54 + index * 29;
+      const title = `${item.title} ↗`;
+      text(title, employmentX + 20, row, 19, { color: "#176658", weight: 700, maxWidth: 313 });
+      reportLinks.push({ url: item.url, top: row - 19, x: employmentX + 20, width: Math.min(ctx.measureText(title).width, 313) });
+    });
 
     box(left, 1626, width, 2, "#d8cbb9");
     ctx.textAlign = "right";

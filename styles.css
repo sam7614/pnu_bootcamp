@@ -3733,6 +3733,51 @@ button {
   grid-column: 1 / -1;
 }
 
+.counseling-recorder,
+.counseling-recording-preview {
+  display: grid;
+  gap: 8px;
+}
+
+.counseling-recorder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.counseling-recorder-actions .select {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.counseling-recorder-actions .button,
+.counseling-recording-preview .button {
+  width: auto;
+  justify-self: start;
+}
+
+.counseling-form [hidden],
+.counseling-form .row-meta:empty {
+  display: none;
+}
+
+.counseling-recording-time {
+  color: var(--danger);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.counseling-recording-preview audio {
+  width: 100%;
+}
+
+.counseling-interim {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .counseling-history-list {
   display: grid;
   gap: 9px;

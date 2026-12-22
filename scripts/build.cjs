@@ -9,6 +9,7 @@ const files = [
   'styles.css',
   'app.js',
   'bootcamp-database.js',
+  'counseling-audio.js',
   'student-report.js',
 ];
 

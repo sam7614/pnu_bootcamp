@@ -362,6 +362,7 @@ const DASHBOARD_STAGE_OPTIONS = [
   { id: "advanced", label: "고급과정", stage: "고급" }
 ];
 
+const counselingAudio = typeof CounselingAudio === "undefined" ? null : CounselingAudio;
 const cloud = typeof BootcampDatabase !== "undefined" && BootcampDatabase ? {
   phase: "loading",
   workspace: "real",
@@ -693,6 +694,7 @@ function setCloudMessage(message) {
 }
 
 function clearCloudStudents() {
+  counselingAudio?.clear();
   cloud.confirmed.clear();
   Object.assign(state, {
     students: [], selectedStudentId: "", dashboardReportStudentId: null, completionExpandedStudentId: null,
@@ -907,6 +909,7 @@ function render() {
   const app = document.getElementById("app");
   if (cloud && cloud.phase !== "ready") {
     app.innerHTML = renderCloudGate();
+    counselingAudio?.mount(null);
     return;
   }
   const page = PAGES[state.view];
@@ -936,6 +939,8 @@ function render() {
   `;
   const studentList = document.getElementById("student-table-body");
   if (studentList && studentListScroll) studentList.scrollTop = studentListScroll;
+  counselingAudio?.mount(document.getElementById("counseling-upload-form"));
+  loadVisibleCareerRecommendations();
 }
 
 function renderCloudGate() {
@@ -3345,14 +3350,36 @@ function renderStudents() {
             </label>
             <section class="counseling-box">
               <div>
-                <h4 class="section-title">음성 상담 업로드</h4>
-                <p class="panel-subtitle">음성파일과 전사문을 함께 저장하면 자동으로 상담 요약을 생성합니다.</p>
+                <h4 class="section-title">상담 녹음 및 전사</h4>
+                <p class="panel-subtitle">전사문을 검토한 뒤 저장하면 상담 요약을 만듭니다. 녹음 원본은 이 화면에서 내려받을 수 있습니다.</p>
               </div>
-              <form id="counseling-upload-form" class="counseling-form">
+              <form id="counseling-upload-form" class="counseling-form" data-student-id="${h(s.id)}">
                 <input class="input" type="date" name="date" value="${h(todayValue())}" aria-label="상담일" />
+                <div class="counseling-recorder">
+                  <label for="counseling-speech-mode">전사 방식</label>
+                  <div class="counseling-recorder-actions">
+                    <select class="select" id="counseling-speech-mode" name="speechMode">
+                      <option value="local">기기 내 한국어 전사</option>
+                      <option value="online">브라우저 한국어 전사 (온라인)</option>
+                      <option value="off">녹음만</option>
+                    </select>
+                    <button class="button secondary" type="button" name="recordStart">녹음 시작</button>
+                    <button class="button danger" type="button" name="recordStop" hidden>녹음 중지</button>
+                    <span class="counseling-recording-time" aria-label="녹음 시간" data-audio-time hidden></span>
+                  </div>
+                  <p class="row-meta" data-audio-notice hidden>온라인 전사에서는 음성이 브라우저의 음성 인식 서비스로 전송될 수 있습니다.</p>
+                  <p class="row-meta" data-audio-status role="status"></p>
+                  <div class="counseling-recording-preview" data-audio-preview hidden>
+                    <audio controls preload="metadata" aria-label="상담 녹음 재생"></audio>
+                    <a class="button secondary" download>녹음 다운로드</a>
+                  </div>
+                </div>
                 <input class="input wide" type="file" name="audio" accept="audio/*" aria-label="상담 음성파일" />
-                <textarea class="textarea wide" name="transcript" placeholder="음성 전사문이나 상담 내용을 붙여넣으세요. 예: 학생은 생성형 AI PBL에 관심이 있으며, 데이터마이닝 이수 후 멀티모달러닝을 수강하기로 함."></textarea>
-                <button class="button wide" type="submit">${icon("spark")}상담이력 정리 저장</button>
+                <p class="row-meta" data-audio-file></p>
+                <label for="counseling-transcript">상담 전사문</label>
+                <textarea class="textarea wide" id="counseling-transcript" name="transcript" placeholder="확정된 전사문이 여기 표시됩니다. 상담 내용을 직접 입력할 수도 있습니다."></textarea>
+                <p class="counseling-interim" data-audio-interim hidden></p>
+                <button class="button wide" type="submit" name="counselingSave">${icon("spark")}상담이력 정리 저장</button>
               </form>
             </section>
             <section class="counseling-box transcript-upload-box">
@@ -3541,7 +3568,7 @@ function summarizeCounseling(student, transcript, audioName) {
   if (!cleanText) {
     return {
       summary: audioName
-        ? `${audioName} 음성파일이 업로드되었습니다. 전사문을 추가하면 상담 내용을 자동 요약할 수 있습니다.`
+        ? `${audioName} 파일 정보가 기록되었습니다. 전사문을 입력하면 상담 내용을 요약할 수 있습니다.`
         : "상담 내용이 비어 있습니다. 전사문 또는 상담 메모를 입력하세요.",
       nextActions: ["전사문 보완"],
       keywords: [track.name]
@@ -4688,11 +4715,86 @@ const AICMS_INTERNSHIP_REFERENCES = {
   }
 };
 
-const STUDENT_EMPLOYMENT_SECTION = {
-  title: "취업처 추천",
-  introduction: "전공·트랙과 관련된 채용처 · 공고 자료 대기 중",
-  details: "기업·직무, 지원 자격, 채용 일정"
-};
+const CAREERNET_JOB_LIST = "https://www.career.go.kr/cnet/app/base/job/jobList.m";
+const careerResults = new Map();
+
+function careerTracks(student, ranking) {
+  const completedTracks = ranking.filter(({ count }) => count > 0).slice(0, 3).map(({ track }) => track);
+  return completedTracks.length ? completedTracks : [trackById(student.targetTrack)];
+}
+
+function careerRecommendations(student, ranking) {
+  const tracks = careerTracks(student, ranking);
+  const entries = tracks.map((track) => careerResults.get(track.id));
+  const seen = new Set();
+  const jobs = tracks.flatMap((track, index) => {
+    const job = entries[index]?.jobs?.find((item) => !seen.has(item.id));
+    if (!job) return [];
+    seen.add(job.id);
+    return [{ ...job, trackName: track.name, url: `https://www.career.go.kr/cnet/app/base/job/jobView.m?SEQ=${job.id}` }];
+  });
+  const messages = {
+    "missing-key": "인증키 등록 후 관련 직업을 불러옵니다.",
+    unavailable: "커리어넷 직업 정보를 불러오지 못했습니다.",
+    loading: "커리어넷에서 관련 직업을 불러오는 중입니다.",
+    offline: "운영 웹앱에서 커리어넷 직업 추천을 조회할 수 있습니다.",
+    empty: "선택된 트랙과 관련된 직업을 찾지 못했습니다."
+  };
+  const statuses = entries.map((entry) => entry?.status || "loading");
+  const status = ["loading", "missing-key", "unavailable", "offline"].find((value) => statuses.includes(value)) || "empty";
+  return { title: "취업 추천 직업", jobs, status, message: messages[status], source: CAREERNET_JOB_LIST };
+}
+
+function fetchCareerTrack(track) {
+  const existing = careerResults.get(track.id);
+  if (existing) return existing.request;
+  const entry = { status: location.protocol === "file:" ? "offline" : "loading" };
+  careerResults.set(track.id, entry);
+  if (entry.status === "offline") return;
+  entry.request = fetch(`/api/career-recommendations?track=${encodeURIComponent(track.id)}`, {
+    signal: AbortSignal.timeout(11000)
+  }).then(async (response) => {
+    const result = await response.json();
+    if (result.code === "missing-key") {
+      entry.status = "missing-key";
+    } else if (response.ok && Array.isArray(result.jobs)) {
+      entry.jobs = result.jobs.filter((job) => typeof job?.title === "string" && /^\d+$/.test(job.id));
+      entry.status = "ready";
+    } else {
+      entry.status = "unavailable";
+    }
+  }).catch(() => { entry.status = "unavailable"; });
+  return entry.request;
+}
+
+function prepareCareerRecommendations(student, ranking = rankCompletionTracks(student)) {
+  return Promise.all(careerTracks(student, ranking).map(fetchCareerTrack));
+}
+
+function loadVisibleCareerRecommendations() {
+  const slot = document.getElementById("advisor-career-results");
+  if (!slot || state.view !== "recommend") return;
+  const student = selectedStudent();
+  if (!student) return;
+  const ranking = rankCompletionTracks(student);
+  void prepareCareerRecommendations(student, ranking).then(() => {
+    if (document.getElementById("advisor-career-results") !== slot ||
+      state.view !== "recommend" || selectedStudent()?.id !== student.id) return;
+    slot.innerHTML = renderCareerResults(careerRecommendations(student, ranking));
+  });
+}
+
+function renderCareerResults(employment) {
+  if (employment.jobs.length) {
+    return `<div class="advisor-activities">${employment.jobs.map((job) => `<article class="advisor-activity">
+      <p class="row-meta">${h(job.trackName)}</p>
+      <h3><a href="${h(job.url)}" target="_blank" rel="noopener noreferrer">${h(job.title)} ↗</a></h3>
+      <p>${h(job.description)}</p>
+    </article>`).join("")}</div>${employment.status === "unavailable" ? '<p class="row-meta">일부 트랙의 직업 정보를 불러오지 못했습니다.</p>' : ""}`;
+  }
+  return `<p class="panel-subtitle" role="status">${h(employment.message)}</p>
+    ${employment.status === "unavailable" ? '<button type="button" class="button secondary" data-action="career-retry">다시 조회</button>' : ""}`;
+}
 
 const TRACK_PROJECT_TOPICS = {
   cloud: "부트캠프 신청·이수 안내 서비스의 배포와 운영",
@@ -4894,7 +4996,11 @@ ${h(guidance)}</textarea>
       <div class="panel-body advisor-activities">${activities.map(renderExtracurricularCard).join("")}</div>
     </section>
     ${renderAdvisorInternships(internships)}
-    <section class="panel panel-body advisor-career"><h2 class="panel-title">${employment.title}</h2><p>${employment.introduction}</p><p class="row-meta">${employment.details}</p></section>
+    <section class="panel advisor-career">
+      <div class="panel-header"><div><h2 class="panel-title">${employment.title}</h2><p class="panel-subtitle">이수 상위 트랙을 기준으로 커리어넷 직업을 찾습니다.</p></div>
+        <a href="${CAREERNET_JOB_LIST}" target="_blank" rel="noopener noreferrer">커리어넷 직업백과 ↗</a></div>
+      <div id="advisor-career-results" class="panel-body">${renderCareerResults(employment)}</div>
+    </section>
     <dialog class="student-report-dialog" id="student-report-dialog" aria-labelledby="student-report-dialog-title">
       <form id="student-report-email-form" data-student-id="${h(student.id)}">
         <div class="panel-header">
@@ -5019,7 +5125,7 @@ function studentReportData(student) {
     studentAdvisorGuidance(student, priority, activities).join("\n");
   const stages = advisorStageProgress(student, priority.track);
   const internships = internshipRecommendations(ranking);
-  return { student, ranking, priority, activities, guidance, stages, internships, employment: STUDENT_EMPLOYMENT_SECTION };
+  return { student, ranking, priority, activities, guidance, stages, internships, employment: careerRecommendations(student, ranking) };
 }
 
 function openStudentReportEmail() {
@@ -5069,6 +5175,8 @@ async function deliverStudentReport(form, method) {
   status.textContent = method === "send" ? "Gmail 인증을 기다리는 중입니다." : "PDF를 첨부한 메일 초안을 만드는 중입니다.";
   try {
     const token = method === "send" ? await StudentReport.requestGmailToken() : "";
+    await prepareCareerRecommendations(student);
+    if (!form.isConnected) return;
     const data = studentReportData(student);
     const pdf = StudentReport.makePdf(data);
     const body = [`${student.name} 학생, 추천 레포트를 첨부했습니다.`, data.guidance].filter(Boolean).join("\n\n");
@@ -5095,6 +5203,13 @@ async function deliverStudentReport(form, method) {
 
 function handleAction(target) {
   const action = target.dataset.action;
+  if (action === "career-retry" && state.view === "recommend") {
+    for (const [id, entry] of careerResults) if (entry.status === "unavailable") careerResults.delete(id);
+    const slot = document.getElementById("advisor-career-results");
+    slot.innerHTML = renderCareerResults(studentReportData(selectedStudent()).employment);
+    loadVisibleCareerRecommendations();
+    return;
+  }
   if (action === "student-json-backup") {
     const students = cloud ? state.students : localBackupStudents();
     if (students.length) downloadStudentBackup(students);
@@ -5108,9 +5223,10 @@ function handleAction(target) {
   if (cloud && action === "cloud-workspace") {
     const { workspace } = target.dataset;
     if (workspace === cloud.workspace || !["real", "demo"].includes(workspace)) return;
-    if (cloud.dirty || cloud.saving || cloud.deleting || state.transcriptUploadBusy) {
+    if (cloud.dirty || cloud.saving || cloud.deleting || state.transcriptUploadBusy || counselingAudio?.busy()) {
       setCloudMessage("진행 중인 변경을 마친 뒤 기록 공간을 전환하세요.");
     } else {
+      if (counselingAudio?.hasDraft() && !window.confirm("저장하지 않은 상담 내용을 닫고 기록 공간을 전환할까요?")) return;
       const url = new URL(location.href);
       url.searchParams.set("workspace", workspace);
       history.replaceState(history.state, "", url);
@@ -5119,20 +5235,25 @@ function handleAction(target) {
     return;
   }
   if (cloud && action === "cloud-delete-demo") {
+    if (counselingAudio?.busy()) {
+      setCloudMessage("녹음을 중지한 뒤 가상 기록을 삭제하세요.");
+      return;
+    }
     void deleteCloudDemoStudents();
     return;
   }
   if (cloud && action === "cloud-reload") {
     if (cloud.saving || cloud.deleting || state.transcriptUploadBusy) return;
-    if (!cloud.dirty || window.confirm("저장되지 않은 수정 내용을 닫고 서버 기록을 다시 불러올까요?")) {
+    if ((!cloud.dirty && !counselingAudio?.hasDraft()) || window.confirm("저장되지 않은 수정 내용을 닫고 서버 기록을 다시 불러올까요?")) {
       void loadCloudWorkspace(cloud.phase === "ready" ? cloud.workspace : undefined);
     }
     return;
   }
   if (cloud && action === "cloud-sign-out") {
-    if (cloud.dirty || cloud.saving || cloud.deleting || state.transcriptUploadBusy) {
+    if (cloud.dirty || cloud.saving || cloud.deleting || state.transcriptUploadBusy || counselingAudio?.busy()) {
       setCloudMessage("변경사항을 저장한 뒤 로그아웃하세요.");
     } else {
+      if (counselingAudio?.hasDraft() && !window.confirm("저장하지 않은 상담 내용을 닫고 로그아웃할까요?")) return;
       void BootcampDatabase.signOut().catch(() => setCloudMessage("로그아웃하지 못했습니다. 다시 시도하세요."));
     }
     return;
@@ -5287,12 +5408,15 @@ function handleAction(target) {
     const student = selectedStudent();
     const filename = student.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").slice(0, 70);
     const status = document.getElementById("advisor-copy-status");
-    try {
+    target.disabled = true;
+    status.textContent = "학생용 PDF를 준비하고 있습니다.";
+    void prepareCareerRecommendations(student).then(() => {
+      if (!target.isConnected) return;
       StudentReport.download(StudentReport.makePdf(studentReportData(student)), `${filename}_부트캠프_추천_레포트.pdf`);
       status.textContent = "학생용 PDF를 내려받았습니다.";
-    } catch (error) {
+    }).catch((error) => {
       status.textContent = error instanceof RangeError ? error.message : "PDF를 만들지 못했습니다. 페이지를 새로고침한 뒤 다시 시도하세요.";
-    }
+    }).finally(() => { target.disabled = false; });
     return;
   }
   if (action === "open-student-report-email") {
@@ -5899,13 +6023,22 @@ document.addEventListener("submit", async (event) => {
 
   if (event.target.id === "counseling-upload-form") {
     event.preventDefault();
+    if (counselingAudio?.busy()) return;
     const form = new FormData(event.target);
     const s = selectedStudent();
+    if (!s || s.id !== event.target.dataset.studentId) return;
+    const attachment = counselingAudio?.attachment(s.id);
+    if (attachment) form.set("audio", attachment);
     const record = createCounselingRecord(s, form);
+    if (!record.audioName && !record.transcript) {
+      event.target.querySelector("[data-audio-status]").textContent = "녹음, 음성파일 또는 상담 전사문을 입력하세요.";
+      return;
+    }
     s.counselingRecords = [record, ...(s.counselingRecords || [])];
     s.memo = record.summary;
     s.status = "진행중";
     persist();
+    counselingAudio?.markSaved(s.id);
     render();
     return;
   }
@@ -5942,7 +6075,7 @@ if (cloud) {
     render();
   });
   window.addEventListener("beforeunload", (event) => {
-    if (!cloud.saving && !cloud.dirty) return;
+    if (!cloud.saving && !cloud.dirty && !counselingAudio?.hasDraft()) return;
     event.preventDefault();
     event.returnValue = true;
   });
