@@ -1,0 +1,252 @@
+const StudentReport = (() => {
+  const gmailScope = "https://www.googleapis.com/auth/gmail.send";
+  const encoder = new TextEncoder();
+  const subject = "부트캠프 학생 추천 레포트";
+  const attachmentName = "student-recommendation.pdf";
+  let googleClientScript;
+
+  function makePdf({ student, priority, activities, guidance, stages, career }) {
+    const { jsPDF } = window.jspdf;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1240;
+    canvas.height = 1754;
+    const ctx = canvas.getContext("2d");
+    const font = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif';
+    const ink = "#27231e";
+    const muted = "#63554a";
+    const left = 72;
+    const width = 1096;
+    const next = priority.pending[0];
+
+    function box(x, y, w, height, color, radius = 0) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, height, radius);
+      ctx.fill();
+    }
+
+    function text(value, x, y, size, { color = ink, weight = 400, maxWidth = width } = {}) {
+      ctx.font = `${weight} ${size}px ${font}`;
+      ctx.fillStyle = color;
+      const characters = Array.from(String(value));
+      let length = characters.length;
+      if (ctx.measureText(value).width > maxWidth) {
+        let start = 0;
+        while (start < length) {
+          const middle = Math.ceil((start + length) / 2);
+          if (ctx.measureText(characters.slice(0, middle).join("") + "…").width <= maxWidth) start = middle;
+          else length = middle - 1;
+        }
+        ctx.fillText(characters.slice(0, length).join("") + "…", x, y);
+      } else {
+        ctx.fillText(value, x, y);
+      }
+    }
+
+    function paragraph(value, x, y, maxWidth) {
+      ctx.font = `400 23px ${font}`;
+      let line = "";
+      for (const word of value.split(" ")) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(candidate).width > maxWidth) {
+          text(line, x, y, 23, { maxWidth });
+          y += 31;
+          line = word;
+        } else {
+          line = candidate;
+        }
+      }
+      text(line, x, y, 23, { maxWidth });
+      return y + 31;
+    }
+
+    box(0, 0, canvas.width, canvas.height, "#fcf8f1");
+    box(0, 0, canvas.width, 16, "#18796b");
+    text("부산대학교 AI 부트캠프", left, 104, 24, { weight: 700, color: "#176658" });
+    text("학생 추천 레포트", left, 184, 62, { weight: 700 });
+    text(`${student.name} 학생 · ${student.major} · ${student.grade}학년`, left, 236, 29, { color: muted });
+
+    box(left, 282, width, 332, "#155b50", 24);
+    text(priority.count ? "우선 추천 트랙" : "우선 탐색 트랙", 112, 345, 25, { color: "#d1f1e7", weight: 700 });
+    text(priority.track.name, 112, 416, 49, { color: "#fff", weight: 700, maxWidth: 740 });
+    text(`필수 모듈 ${priority.count}/${priority.total}개 이수 · ${priority.pending.length}개 남음`, 112, 474, 27, { color: "#fff", maxWidth: 740 });
+    text(next ? `우선 확인할 과정 · ${next.title} (${next.stage})` : "필수 모듈 이수 완료 · 공식 수료 신청 요건 확인", 112, 561, 25, { color: "#fff", weight: 700, maxWidth: 740 });
+    ctx.lineWidth = 12;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#518d81";
+    ctx.beginPath();
+    ctx.arc(1003, 447, 83, 0, 2 * Math.PI);
+    ctx.stroke();
+    if (priority.progress > 0) {
+      ctx.strokeStyle = "#acf0d6";
+      ctx.beginPath();
+      ctx.arc(1003, 447, 83, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * priority.progress);
+      ctx.stroke();
+    }
+    ctx.textAlign = "center";
+    text(`${priority.rate}%`, 1003, 456, 47, { color: "#fff", weight: 700 });
+    text("필수 모듈 이수", 1003, 489, 18, { color: "#d1f1e7" });
+    ctx.textAlign = "left";
+
+    stages.forEach(({ stage, count, total }, index) => {
+      const x = left + index * 369;
+      box(x, 648, 358, 103, "#edf1e8", 12);
+      text(stage, x + 18, 683, 23, { weight: 700 });
+      ctx.textAlign = "right";
+      text(total ? `${count}/${total}개` : "해당 없음", x + 340, 683, 21, { color: muted });
+      ctx.textAlign = "left";
+      box(x + 18, 713, 322, 10, "#d6dfd4", 5);
+      if (count) box(x + 18, 713, 322 * count / total, 10, "#18796b", 5);
+    });
+
+    text("교수자 안내", left, 816, 32, { weight: 700 });
+    let y = 859;
+    for (const line of guidance) {
+      box(left + 2, y - 13, 7, 7, "#18796b", 3.5);
+      y = paragraph(line, left + 24, y, width - 24) + 7;
+    }
+
+    y += 22;
+    text("비교과 추천", left, y, 32, { weight: 700 });
+    y += 39;
+    const activityLinks = [];
+    for (const activity of activities) {
+      text(`${activity.title} ↗`, left, y, 23, { color: "#176658", weight: 700 });
+      activityLinks.push({ url: activity.url, top: y - 23, width: ctx.measureText(`${activity.title} ↗`).width });
+      text(activity.description, left, y + 28, 21);
+      text(activity.schedule, left, y + 52, 19, { color: muted });
+      y += 86;
+    }
+
+    y += 14;
+    career.forEach((section, index) => {
+      const x = left + index * 557;
+      box(x, y - 17, 539, 128, "#f1e9dc", 12);
+      text(section.title, x + 20, y + 17, 25, { weight: 700, maxWidth: 499 });
+      text(section.introduction, x + 20, y + 51, 20, { maxWidth: 499 });
+      text(section.details, x + 20, y + 84, 18, { color: muted, maxWidth: 499 });
+    });
+
+    box(left, 1626, width, 2, "#d8cbb9");
+    ctx.textAlign = "right";
+    text("1 / 1", left + width, 1710, 17, { color: muted });
+
+    const doc = new jsPDF({ format: "a4", unit: "mm", compress: true });
+    doc.setProperties({ title: "PNU Bootcamp Student Recommendation" });
+    doc.addImage(canvas.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, 210, 297);
+    for (const link of activityLinks) {
+      doc.link(left * 210 / canvas.width, link.top * 297 / canvas.height, Math.min(link.width, width) * 210 / canvas.width, 5, { url: link.url });
+    }
+    return doc.output("blob");
+  }
+
+  function download(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+
+  function encodeBase64(bytes) {
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+    }
+    return btoa(binary);
+  }
+
+  function mimeBase64(bytes) {
+    return encodeBase64(bytes).match(/.{1,76}/g)?.join("\r\n") || "";
+  }
+
+  async function message({ recipient, body, pdf, draft }) {
+    if (!/^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*$/i.test(recipient)) {
+      throw new Error("받는 학생의 이메일 주소를 확인하세요.");
+    }
+    const boundary = `pnu-report-${crypto.getRandomValues(new Uint32Array(4)).join("-")}`;
+    const headers = [
+      `To: ${recipient}`,
+      `Subject: =?UTF-8?B?${encodeBase64(encoder.encode(subject))}?=`,
+      `Date: ${new Date().toUTCString()}`,
+      "MIME-Version: 1.0",
+      `Content-Type: multipart/mixed; boundary="${boundary}"`
+    ];
+    if (draft) headers.push("X-Unsent: 1");
+    return [
+      ...headers, "",
+      `--${boundary}`,
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: base64", "",
+      mimeBase64(encoder.encode(body.replace(/\r?\n/g, "\r\n"))),
+      `--${boundary}`,
+      `Content-Type: application/pdf; name="${attachmentName}"`,
+      `Content-Disposition: attachment; filename="${attachmentName}"`,
+      "Content-Transfer-Encoding: base64", "",
+      mimeBase64(new Uint8Array(await pdf.arrayBuffer())),
+      `--${boundary}--`, ""
+    ].join("\r\n");
+  }
+
+  function gmailClientId() {
+    if (!window.isSecureContext || !/^https?:$/.test(location.protocol)) return "";
+    return document.querySelector('meta[name="pnu-gmail-client-id"]')?.content.trim() || "";
+  }
+
+  function prepareGmail() {
+    if (window.google?.accounts?.oauth2) return Promise.resolve();
+    googleClientScript ||= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.onload = resolve;
+      script.onerror = () => {
+        script.remove();
+        googleClientScript = undefined;
+        reject(new Error("Google 로그인 서비스를 불러오지 못했습니다."));
+      };
+      document.head.append(script);
+    });
+    return googleClientScript;
+  }
+
+  function requestGmailToken() {
+    return new Promise((resolve, reject) => {
+      const oauth = window.google.accounts.oauth2;
+      const client = oauth.initTokenClient({
+        client_id: gmailClientId(),
+        scope: gmailScope,
+        include_granted_scopes: false,
+        callback: (response) => {
+          if (response.access_token && oauth.hasGrantedAllScopes(response, gmailScope)) resolve(response.access_token);
+          else reject(new Error("Gmail 발송 권한을 승인해야 메일을 보낼 수 있습니다."));
+        },
+        error_callback: () => reject(new Error("Google 로그인이 완료되지 않았습니다."))
+      });
+      client.requestAccessToken({ prompt: "select_account" });
+    });
+  }
+
+  async function sendGmail(token, options) {
+    const mime = await message(options);
+    const raw = encodeBase64(encoder.encode(mime)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+    let response;
+    try {
+      response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ raw }),
+        signal: AbortSignal.timeout(30_000)
+      });
+    } catch {
+      throw new Error("발송 결과를 확인할 수 없습니다. 다시 보내기 전에 보낸편지함을 확인하세요.");
+    }
+    if (!response.ok) {
+      throw new Error(response.status >= 500 ?
+        "발송 결과를 확인할 수 없습니다. 다시 보내기 전에 보낸편지함을 확인하세요." :
+        "Gmail이 발송 요청을 처리하지 못했습니다. 발신 계정 권한과 받는 주소를 확인하세요.");
+    }
+  }
+
+  return { makePdf, download, message, gmailClientId, prepareGmail, requestGmailToken, sendGmail };
+})();

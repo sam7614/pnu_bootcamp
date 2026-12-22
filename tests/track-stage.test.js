@@ -18,13 +18,13 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
   modules: MODULES, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
-  renderDashboardJourney, renderDashboard
+  renderDashboardJourney, renderDashboard, rankCompletionTracks
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
-  renderDashboardJourney, renderDashboard } = context.testing;
+  renderDashboardJourney, renderDashboard, rankCompletionTracks } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -148,4 +148,27 @@ test("첫 대시보드는 학생 경로와 상담 대상을 트랙 상세보다 
   const html = renderDashboard();
   assert.ok(html.indexOf("dashboard-journey") < html.indexOf("operations-worklist"));
   assert.ok(html.indexOf("operations-worklist") < html.indexOf("operations-track-panel"));
+});
+
+test("교수자 레포트는 관심 분야보다 필수 모듈 이수 근거를 우선한다", () => {
+  const cloudRequired = ["초급", "중급", "고급"].flatMap((stage) => trackStageOwnModules("cloud", stage));
+  const remaining = ["m-cloud-computing", "m-aiot-platform"];
+  const student = {
+    ...fixture("generative", cloudRequired.filter((item) => !remaining.includes(item.id)).map((item) => item.id)),
+    major: "인공지능전공",
+    interests: "생성형 자연어 멀티모달 딥러닝"
+  };
+
+  const [priority] = rankCompletionTracks(student);
+  assert.equal(priority.track.id, "cloud");
+  assert.equal(priority.count, cloudRequired.length - remaining.length);
+  assert.deepEqual([...priority.pending].map((item) => item.id), remaining);
+});
+
+test("융합 AI 이수 가능성에 중급 필수 PBL이 반영된다", () => {
+  const basic = trackStageOwnModules("fusion", "초급").map((item) => item.id);
+  const ranking = rankCompletionTracks(fixture("fusion", [...basic, "pbl-deep"]));
+  const fusion = ranking.find((item) => item.track.id === "fusion");
+  assert.equal(fusion.count, basic.length + 1);
+  assert.deepEqual([...fusion.pending].map((item) => item.id), ["pbl-analysis"]);
 });

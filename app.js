@@ -678,7 +678,9 @@ function h(value) {
 
 function icon(name) {
   const paths = {
-    dashboard: '<path d="M3 13h8V3H3v10Zm0 8h8v-6H3v6Zm10 0h8V11h-8v10Zm0-18v6h8V3h-8Z"/>',
+    dashboard: '<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+    bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
+    cap: '<path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6c3 3 9 3 12 0v-6m4-2v7"/>',
     users: '<path d="M16 11a4 4 0 1 0-3.4-6.1"/><path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M2 21a6 6 0 0 1 12 0"/><path d="M14 16.4A6 6 0 0 1 22 21"/>',
     history: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/><path d="M12 7v5l3 2"/>',
     map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15"/><path d="M15 6v15"/>',
@@ -688,66 +690,67 @@ function icon(name) {
     upload: '<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>',
     download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
     reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/>',
-    plus: '<path d="M12 5v14"/><path d="M5 12h14"/>'
+    plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+    chart: '<path d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'
   };
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.dashboard}</svg>`;
 }
 
+const PAGES = {
+  dashboard: { label: "대시보드", short: "홈", icon: "dashboard", title: "운영 대시보드", description: "트랙별 수료 현황과 학생별 학습 경로를 확인하세요." },
+  completion: { label: "수료 판정", short: "수료", icon: "check", title: "단계별 수료 판정", description: "초급·중급·고급 수료 여부와 남은 필수 모듈을 확인하세요." },
+  students: { label: "학생관리", short: "학생", icon: "users", title: "학생관리", description: "학생 정보와 상담 이력을 관리하세요." },
+  history: { label: "수강이력", short: "이력", icon: "history", title: "수강이력", description: "연도·학기별 이수 내역과 모듈의 이수 상태를 관리하세요." },
+  immersive: { label: "몰입형 관리", short: "몰입형", icon: "bolt", title: "몰입형 과정 관리", description: "몰입형 PBL의 신청, 선발, 참여와 수료 상태를 확인하세요." },
+  curriculum: { label: "트랙맵", short: "트랙맵", icon: "map", title: "트랙맵", description: "7개 트랙의 단계별 이수체계와 몰입형 과정을 살펴보세요." },
+  recommend: { label: "추천", short: "추천", icon: "spark", title: "학생 추천 레포트", description: "이수 기록을 바탕으로 지도 방향을 정하고 학생에게 전달할 내용을 준비합니다." }
+};
+
 function render() {
   const app = document.getElementById("app");
+  const page = PAGES[state.view];
+  const studentListScroll = document.getElementById("student-table-body")?.scrollTop;
   if (document.body) document.body.classList.toggle("modal-open", Boolean(state.courseModal || state.infoModal || state.transcriptReview));
   app.innerHTML = `
-    <div class="app-shell">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-mark">${icon("spark")}</div>
+    <div class="app-shell" data-page="${state.view}">
+      ${renderTopbar()}
+      ${renderNavigation("rail", "빠른 메뉴")}
+      <main class="main" aria-labelledby="page-title">
+        <div class="page-heading">
           <div>
-            <h1 class="brand-title">PNU 부트캠프</h1>
-            <p class="brand-subtitle">훈련생 이수·상담 관리</p>
+            <h1 class="page-title" id="page-title" tabindex="-1">${page.title}</h1>
+            <p>${page.description}</p>
           </div>
+          ${state.view === "dashboard" ? renderDashboardFilters() : ""}
         </div>
-        <nav aria-label="주요 메뉴">
-          <ul class="nav-list">
-            ${navButton("dashboard", "대시보드", "dashboard")}
-            ${navButton("completion", "수료 판정", "check")}
-            ${navButton("students", "학생관리", "users")}
-            ${navButton("history", "수강이력", "history")}
-            ${navButton("immersive", "몰입형 관리", "check")}
-            ${navButton("curriculum", "트랙맵", "map")}
-            ${navButton("recommend", "추천", "spark")}
-          </ul>
-        </nav>
-        <div class="sidebar-quick-upload">
-          <input id="sidebar-transcript-input" class="file-hidden" type="file" accept="application/pdf" />
-          <button class="sidebar-upload-button" type="button" data-action="open-sidebar-transcript-upload" ${state.transcriptUploadBusy ? "disabled" : ""}>
-            ${icon("upload")}
-            <span>${state.transcriptUploadBusy ? "분석 중" : "성적증명서 업로드"}</span>
-          </button>
-          <p>PDF 학생정보 기준으로 기존 학생을 찾고, 없으면 신규 등록합니다.</p>
-        </div>
-        <div class="sidebar-footer">
-          7개 트랙의 초급·중급·고급 교과형 과정과 중급형·고급형 몰입형 PBL을 학생별 모듈 단위로 추적합니다.
-        </div>
-      </aside>
-      <main class="main">
-        ${renderTopbar()}
         <div id="global-search-results-slot">${renderGlobalSearchResults()}</div>
         ${renderView()}
       </main>
+      ${renderNavigation("dock", "주요 메뉴")}
     </div>
     ${renderCourseGroupModal()}
     ${renderInfoModal()}
     ${renderTranscriptReviewModal()}
   `;
+  const studentList = document.getElementById("student-table-body");
+  if (studentList && studentListScroll) studentList.scrollTop = studentListScroll;
 }
 
-function navButton(view, label, iconName) {
+function renderNavigation(layout, label) {
   return `
-    <li>
-      <button class="nav-button ${state.view === view ? "is-active" : ""}" data-action="set-view" data-view="${view}">
-        ${icon(iconName)} <span>${label}</span>
-      </button>
-    </li>
+    <nav class="navigation navigation-${layout}" aria-label="${label}">
+      <ul class="nav-list">
+        ${Object.entries(PAGES).map(([view, page]) => `
+          <li><button type="button" class="nav-button" data-action="set-view" data-view="${view}"
+            aria-label="${page.label}" title="${page.label}" ${state.view === view ? 'aria-current="page"' : ""}>
+            ${icon(page.icon)} <span class="nav-label">${page.label}</span><span class="nav-short">${page.short}</span>
+          </button></li>`).join("")}
+      </ul>
+    </nav>
   `;
 }
 
@@ -758,20 +761,24 @@ function renderTopbar() {
 
   return `
     <header class="topbar">
-      <div>
-        <p class="page-kicker">부산대학교 부트캠프 교과·몰입형 관리 시스템</p>
-        <h2 class="page-title">${h(pageTitle())}</h2>
-      </div>
+      <button type="button" class="brand" data-action="set-view" data-view="dashboard" aria-label="PNU 부트캠프 대시보드">
+        <span class="brand-mark">${icon("cap")}</span>
+        <span><strong class="brand-title">PNU 부트캠프</strong><small class="brand-subtitle">훈련생 관리</small></span>
+      </button>
       <div class="topbar-search" role="search">
         <label class="global-search-box" for="global-search-input">
           ${icon("search")}
           <input id="global-search-input" type="search" value="${h(state.globalSearch)}" placeholder="학생명, 학과, 교과목, 트랙 검색" aria-label="학생명, 학과, 교과목, 트랙 검색" autocomplete="off" />
         </label>
-        <button class="search-clear-button" type="button" data-action="clear-global-search">초기화</button>
+        <button class="search-clear-button" type="button" data-action="clear-global-search" aria-label="검색어 지우기" title="검색어 지우기">×</button>
       </div>
       <div class="topbar-actions">
         <select id="global-student-select" class="select" aria-label="학생 선택">${studentOptions}</select>
-        <button class="button secondary" data-action="export-csv" title="학생 데이터를 CSV로 내보내기">${icon("download")}CSV</button>
+        <button class="button secondary topbar-icon" type="button" data-action="export-csv" aria-label="학생 데이터를 CSV로 내보내기" title="CSV 내보내기">${icon("download")}</button>
+        <input id="sidebar-transcript-input" class="file-hidden" type="file" accept="application/pdf" tabindex="-1" aria-label="성적증명서 PDF" />
+        <button class="button topbar-upload" type="button" data-action="open-sidebar-transcript-upload" aria-label="성적증명서 PDF 업로드" title="성적증명서 PDF 업로드" ${state.transcriptUploadBusy ? "disabled" : ""}>
+          ${icon("upload")} <span>${state.transcriptUploadBusy ? "분석 중" : "성적증명서"}</span>
+        </button>
       </div>
     </header>
   `;
@@ -975,18 +982,6 @@ function updateGlobalSearchResultsSlot() {
   if (slot) slot.innerHTML = renderGlobalSearchResults();
 }
 
-function pageTitle() {
-  return {
-    dashboard: "운영 대시보드",
-    completion: "단계별 수료 판정",
-    students: "관리자 학생관리",
-    history: "모듈 단위 수강이력",
-    immersive: "몰입형 신청·수료 관리",
-    curriculum: "트랙별 이수체계",
-    recommend: "트랙·몰입형 추천"
-  }[state.view];
-}
-
 function renderView() {
   if (state.view === "completion") return renderCompletionManagement();
   if (state.view === "students") return renderStudents();
@@ -1001,22 +996,12 @@ function renderDashboard() {
   const rows = state.students;
   return `
     <section class="view operations-dashboard">
-      <div class="operations-heading">
-        <div><h3 class="panel-title">부트캠프 수료 현황</h3><p class="panel-subtitle">단계별 수료와 학생의 다음 과정을 함께 확인합니다.</p></div>
-        <div class="filter-group">
-          <button type="button" class="button secondary" data-action="set-view" data-view="completion">${icon("check")} 수료 판정</button>
-          <select id="dashboard-year-filter" class="select" aria-label="대시보드 연도">
-            ${option("all", "전체 연도", state.dashboardYear)}
-            ${COMPLETION_YEARS.map((year) => option(String(year), `${year}년`, state.dashboardYear)).join("")}
-          </select>
-          <select id="dashboard-semester-filter" class="select" aria-label="대시보드 학기">
-            ${option("all", "전체 학기", state.dashboardSemester)}
-            ${COMPLETION_SEMESTERS.map((semester) => option(semester, semester, state.dashboardSemester)).join("")}
-          </select>
-        </div>
+      <div class="dashboard-overview">
+        ${renderDashboardJourney()}
+        ${renderOperationsSummary(rows)}
+        ${renderDashboardTrackChart(rows)}
       </div>
-      ${renderOperationsSummary(rows)}
-      ${renderDashboardJourney()}
+      ${renderOperationsFocus(rows)}
       ${renderOperationsWorklist(rows)}
       ${renderOperationsReport()}
       ${renderOperationsTrackTable(rows)}
@@ -1026,6 +1011,50 @@ function renderDashboard() {
       </details>
     </section>
   `;
+}
+
+function renderDashboardFilters() {
+  return `<div class="filter-group dashboard-filters">
+    <select id="dashboard-year-filter" class="select" aria-label="대시보드 연도">
+      ${option("all", "전체 연도", state.dashboardYear)}
+      ${COMPLETION_YEARS.map((year) => option(String(year), `${year}년`, state.dashboardYear)).join("")}
+    </select>
+    <select id="dashboard-semester-filter" class="select" aria-label="대시보드 학기">
+      ${option("all", "전체 학기", state.dashboardSemester)}
+      ${COMPLETION_SEMESTERS.map((semester) => option(semester, semester, state.dashboardSemester)).join("")}
+    </select>
+    <button type="button" class="button secondary" data-action="set-view" data-view="completion">${icon("check")} 수료 판정</button>
+  </div>`;
+}
+
+function renderDashboardTrackChart(rows) {
+  const labels = ["클라우드", "피지컬", "생성형", "XR", "보안", "산업", "융합"];
+  const groups = TRACKS.map((track) => {
+    const members = rows.filter((student) => student.targetTrack === track.id);
+    const completed = members.filter((student) => operationsProgress(student, "초급")?.status === "completed").length;
+    return { track, total: members.length, completed };
+  });
+  const maximum = Math.max(10, Math.ceil(Math.max(...groups.map((group) => group.total)) / 10) * 10);
+  return `<section class="panel dashboard-chart">
+    <div class="panel-header"><div><h3 class="panel-title">트랙별 초급 수료</h3><p class="panel-subtitle">${h(dashboardTermLabel())} 기준 누적 인원</p></div></div>
+    <div class="panel-body">
+      <div class="chart-legend"><span>수료</span><span>미수료</span></div>
+      <div class="chart-area">
+        <div class="chart-axis" aria-hidden="true"><span>${maximum}명</span><span>${maximum / 2}</span><span>0</span></div>
+        <div class="chart-columns">
+          ${groups.map(({ track, total, completed }, index) => `
+            <button class="chart-column" type="button" data-action="operations-track" data-track="${track.id}" data-stage="초급" data-status="all" data-scroll-to-results
+              aria-label="${h(track.name)} ${total}명 중 ${completed}명 수료, 학생 보기" title="${h(track.name)} · ${completed}/${total}명 수료">
+              <span class="chart-stack" aria-hidden="true">
+                <span class="chart-pending" style="--bar-size:${(total - completed) / maximum * 100}%"></span>
+                <span class="chart-completed" style="--bar-size:${completed / maximum * 100}%"></span>
+              </span>
+              <span class="chart-label">${labels[index]}</span>
+            </button>`).join("")}
+        </div>
+      </div>
+    </div>
+  </section>`;
 }
 
 function operationsModuleRecords(student, modules) {
@@ -1093,13 +1122,13 @@ function operationsNewlyCompleted(student, stage) {
 
 function renderOperationsSummary(rows) {
   const metrics = [
-    { id: "all", label: "관리 학생", stage: null, color: "#263b40", icon: "users" },
-    { id: "초급", label: "초급 이수", stage: "초급", color: "#169b83", icon: "check" },
-    { id: "중급", label: "중급 이수", stage: "중급", color: "#4c91aa", icon: "history" },
-    { id: "고급", label: "고급 이수", stage: "고급", color: "#e64c3d", icon: "spark" }
+    { id: "all", label: "관리 학생", stage: null, color: "#205d54", icon: "users" },
+    { id: "초급", label: "초급 이수", stage: "초급", color: "#147c70", icon: "check" },
+    { id: "중급", label: "중급 이수", stage: "중급", color: "#356b79", icon: "history" },
+    { id: "고급", label: "고급 이수", stage: "고급", color: "#c7502e", icon: "spark" }
   ];
   return `
-    <section class="operations-summary" aria-label="연도별 이수 현황">
+    <section class="panel operations-summary" aria-label="단계별 이수 현황">
       ${metrics.map((item) => {
         const applicable = rows.filter((student) => operationsProgress(student, item.stage));
         const completed = item.id === "all" ? rows.length : applicable.filter((student) => operationsNewlyCompleted(student, item.stage)).length;
@@ -1113,7 +1142,6 @@ function renderOperationsSummary(rows) {
         </button>`;
       }).join("")}
     </section>
-    ${renderOperationsFocus(rows)}
   `;
 }
 
@@ -1125,7 +1153,7 @@ function renderDashboardJourney() {
   const advanced = stages[2].info;
   return `<section class="panel dashboard-journey" aria-label="학생 학습 경로">
     <div class="panel-header dashboard-journey-header">
-      <div><p class="page-kicker">선택 학생 · ${h(track.name)}</p><h3 class="panel-title">${h(student.name)} 학생 학습 경로</h3><p class="panel-subtitle">${h(student.major)} · ${h(student.grade)}학년 · ${h(dashboardTermLabel())} 기준</p></div>
+      <div><h3 class="panel-title">${h(student.name)} 학생 학습 경로</h3><p class="panel-subtitle">${h(track.name)} · ${h(student.major)} · ${h(student.grade)}학년</p></div>
       <div class="filter-group"><button type="button" class="button secondary" data-action="dashboard-open-history">${icon("history")} 수강이력</button><button type="button" class="button" data-action="operations-report" data-id="${h(student.id)}">상담 레포트</button></div>
     </div>
     <div class="dashboard-journey-stages">
@@ -1283,7 +1311,7 @@ function renderOperationsTrackTable(rows) {
             <td class="operations-cell-rate"><div class="operations-rate"><span class="progress"><span style="width:${avg}%;--bar-color:${track.color}"></span></span><strong>${avg}%</strong></div></td></tr>`;
         }).join("");
       }).join("")}</tbody></table></div>
-      ${selected === "all" ? "" : `<div class="operations-track-results"><div class="operations-results-head"><strong>${h(trackById(selected).name)} · ${h(selectedStage)} · ${status === "progress" ? "이수중" : status === "completed" ? "이수" : status === "not-started" ? "미착수" : "전체"} ${filtered.length}명</strong><button type="button" class="button ghost" data-action="operations-track" data-track="all" data-status="all">닫기</button></div>
+      ${selected === "all" ? "" : `<div class="operations-track-results" id="operations-track-results" tabindex="-1"><div class="operations-results-head"><strong>${h(trackById(selected).name)} · ${h(selectedStage)} · ${status === "progress" ? "이수중" : status === "completed" ? "이수" : status === "not-started" ? "미착수" : "전체"} ${filtered.length}명</strong><button type="button" class="button ghost" data-action="operations-track" data-track="all" data-status="all">닫기</button></div>
         ${selectedStage === "고급" ? `<p class="operations-criteria">고급 이수 판정: 초급·중급·고급 필수 모듈을 모두 이수해야 합니다. 진행률은 세 단계의 합산값입니다.</p>` : ""}
         <div class="operations-person-grid">${filtered.map((student) => {
           const score = operationsProgress(student, selectedStage, selected);
@@ -1334,6 +1362,7 @@ function renderOperationsWorklist(rows) {
       </div>
       ${state.dashboardAudience === "outreach" ? `<p class="operations-criteria">${h(program.stage)} · ${h(program.semester)} · 관련 트랙 학생 중 중급 모듈 2개 이상 또는 전체 이수율 45% 이상 · 이미 참여한 학생 제외. 실제 모집 일정과 자격은 별도 확인이 필요합니다.</p>` : ""}
       <div class="operations-work-rows">
+        ${visible.length ? '<div class="operations-work-row operations-work-head" aria-hidden="true"><span>학생</span><span>트랙</span><span>선정 기준</span><span>상담 자료</span></div>' : ""}
         ${visible.map((student) => {
           const track = trackById(student.targetTrack);
           const progress = operationsCurrentIntermediateProgress(student);
@@ -1359,13 +1388,14 @@ function renderOperationsReport() {
   const done = modules.filter((item) => student.completedModules.includes(item.id));
   const pending = modules.filter((item) => !student.completedModules.includes(item.id));
   const program = byId(MODULES, state.dashboardProgram);
-  const rec = recommendationFor(student);
+  const priority = rankCompletionTracks(student)[0];
   const eligible = program && operationsProgramCandidates([student], program).length > 0;
   return `<section class="panel operations-report" id="operations-report">
     <div class="panel-header"><div><p class="page-kicker">교수자 상담 자료 · 현재 이수 데이터 기준</p><h3 class="panel-title">${h(student.name)} 학생 상담 레포트</h3></div>
-      <div class="filter-group"><button type="button" class="button secondary" data-action="operations-print">${icon("download")} 인쇄·PDF</button>
+      <div class="filter-group"><button type="button" class="button" data-action="open-advisor-report" data-id="${h(student.id)}">추천 레포트 열기</button><button type="button" class="button secondary" data-action="operations-print">${icon("download")} 인쇄·PDF</button>
       <button type="button" class="button ghost" data-action="operations-close-report">닫기</button></div></div>
     <div class="panel-body">
+      ${renderPriorityTrack(priority)}
       <div class="operations-report-facts"><div><small>전공·학년</small><strong>${h(student.major)} · ${h(student.grade)}학년</strong></div>
         <div><small>현재 트랙</small><strong>${h(track.name)}</strong></div>
         <div><small>교과형 이수</small><strong>${done.length}/${modules.length}개 · ${completionRate(student, track.id)}%</strong></div>
@@ -1383,7 +1413,7 @@ function renderOperationsReport() {
         <section><h4>다음 이수 교과목</h4><p>${pending.map((item) => h(item.title)).join(" · ") || "교과형 모듈 이수 완료"}</p></section>
       </div>
       <div class="operations-report-note"><h4>몰입형 안내 검토</h4><p><strong>${h(program?.title || "과정 미선택")}</strong> · ${eligible ? "기초 이수 조건에 부합" : "추가 교과 이수 또는 과정 자격 확인 필요"} · 안내 예정일 ${h(state.dashboardOutreachDate || "미정")}</p>
-        <p>${h(rec.advisorNote)}</p><p><strong>상담 질문:</strong> ${h(student.interests)} 분야의 진로 목표와 몰입형 참여 가능 일정을 확인하세요.</p></div>
+        <p><strong>상담 질문:</strong> ${h(student.interests)} 분야의 진로 목표와 몰입형 참여 가능 일정을 확인하세요.</p></div>
       <p class="operations-report-disclaimer">추천은 상담 참고 자료입니다. 실제 모집 요강과 학사 요건은 담당자가 확인해야 합니다.</p>
     </div>
   </section>`;
@@ -3021,13 +3051,14 @@ function renderStudents() {
             </div>
           </div>
           <div class="panel-body">
-            <div id="student-table-body" class="student-list">
+            <div id="student-table-body" class="student-list" role="region" aria-label="학생 목록" tabindex="0">
               ${renderStudentRows()}
             </div>
           </div>
         </section>
         <section class="panel student-detail-panel">
-          <div class="panel-header">
+          <div class="panel-header student-profile">
+            <span class="student-avatar" aria-hidden="true">${h(s.name.slice(0, 1))}</span>
             <div>
               <h3 class="panel-title">${h(s.name)} 상담 카드</h3>
               <p class="panel-subtitle">${h(track.name)} · ${completionRate(s, s.targetTrack)}% 이수</p>
@@ -4269,17 +4300,12 @@ function renderCurriculum() {
           ${TRACKS.map((t) => `<button class="segment ${state.trackFilter === t.id ? "is-active" : ""}" data-action="set-track-filter" data-track="${h(t.id)}">${h(t.name)}</button>`).join("")}
         </div>
       </div>
-      <section class="panel">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title">부트캠프 트랙별 이수체계도 원본</h3>
-            <p class="panel-subtitle">첨부 자료를 앱 안에서 함께 확인할 수 있습니다.</p>
-          </div>
-        </div>
+      <details class="panel operations-details">
+        <summary>부트캠프 트랙별 이수체계도 원본</summary>
         <div class="panel-body">
-          <img class="reference-image" src="./assets/curriculum-map.jpg" alt="부트캠프 트랙별 이수체계도" />
+          <img class="reference-image" src="./assets/curriculum-map.jpg" alt="부트캠프 트랙별 이수체계도" loading="lazy" />
         </div>
-      </section>
+      </details>
       ${selected.map(renderTrackBoard).join("")}
     </section>
   `;
@@ -4323,69 +4349,222 @@ function renderCourseCard(m) {
   `;
 }
 
-function renderRecommend() {
-  const s = selectedStudent();
-  const rec = recommendationFor(s);
-  return `
-    <section class="view">
-      <div class="grid two">
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h3 class="panel-title">${h(s.name)} 추천 결과</h3>
-              <p class="panel-subtitle">${h(s.major)} · 관심분야: ${h(s.interests)}</p>
-            </div>
-          </div>
-          <div class="panel-body">
-            <div class="recommend-list">
-              ${rec.ranking.map((item, index) => renderRecommendationRow(item, index)).join("")}
-            </div>
-          </div>
-        </section>
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h3 class="panel-title">다음 상담 안내</h3>
-              <p class="panel-subtitle">추천 근거를 상담 문장으로 정리합니다.</p>
-            </div>
-          </div>
-          <div class="panel-body detail-stack">
-            <p>${h(rec.advisorNote)}</p>
-            <div>
-              <h3 class="panel-title">다음 교과형 모듈</h3>
-              <div class="module-list">
-                ${rec.nextModules.map(renderCourseCard).join("") || `<div class="empty">목표 트랙 교과형 모듈을 대부분 이수했습니다.</div>`}
-              </div>
-            </div>
-            <div>
-              <h3 class="panel-title">몰입형 추천</h3>
-              <div class="module-list">
-                ${rec.pblModules.map(renderCourseCard).join("") || `<div class="empty">중급 교과형 모듈을 조금 더 이수한 뒤 PBL을 추천하세요.</div>`}
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    </section>
-  `;
+const BOOTCAMP_POSTS = "https://swcss.pusan.ac.kr/bootcamp";
+const PNU_PROGRAM_GUIDE = "https://swedu.pusan.ac.kr/bbs/swedu/2265/1502730/download.do#page=4";
+const EXTRACURRICULAR_PROGRAMS = [
+  {
+    type: "공모전",
+    title: "2026 부트캠프 참여학생 AI 아이디어 공모전",
+    url: `${BOOTCAMP_POSTS}/15`,
+    opens: "2026-12-28",
+    closes: "2027-01-17",
+    description: "부트캠프 학생 지원을 위한 AI 아이디어와 작동하는 시제품을 제안하는 공모전입니다."
+  },
+  {
+    type: "해커톤",
+    title: "2026 AWS AI 마에스트로 해커톤",
+    url: `${BOOTCAMP_POSTS}/12`,
+    opens: "2026-10-12",
+    closes: "2026-10-18",
+    description: "생성형 AI로 부산의 지역 문제를 해결하는 팀 해커톤입니다."
+  },
+  {
+    type: "특강",
+    title: "AI산업동향 특강",
+    url: PNU_PROGRAM_GUIDE,
+    description: "AI 산업 동향과 현업 활용 사례를 살펴보는 특강입니다."
+  }
+];
+
+const STUDENT_CAREER_SECTIONS = [
+  { title: "인턴 추천", introduction: "학교 참여기업 현장실습 · 공고 자료 대기 중", details: "기업·직무, 모집 인원, 실습 기간, 취업 연계 여부" },
+  { title: "취업처 추천", introduction: "전공·트랙과 관련된 채용처 · 공고 자료 대기 중", details: "기업·직무, 지원 자격, 채용 일정" }
+];
+
+const TRACK_PROJECT_TOPICS = {
+  cloud: "부트캠프 신청·이수 안내 서비스의 배포와 운영",
+  physical: "실습 장비 사용 안내와 예약을 돕는 도구",
+  generative: "공식 문서를 근거로 답하는 부트캠프 질의응답 도구",
+  xr: "부트캠프 실습 공간과 장비를 안내하는 공간형 시제품",
+  security: "학생 개인정보 노출을 줄이는 상담·문의 접수 도구",
+  industry: "부트캠프 운영 데이터를 활용한 참여·신청 흐름 분석 도구",
+  fusion: "전공별 관심사를 반영하는 부트캠프 과정 탐색 도구"
+};
+
+function rankCompletionTracks(student) {
+  const completed = new Set(student.completedModules);
+  return TRACKS.map((track) => {
+    const required = trackStageRequiredModules(track.id);
+    const pending = required.filter((module) => !completed.has(module.id)).sort((a, b) =>
+      STAGES.indexOf(a.stage.replace(/형$/, "")) - STAGES.indexOf(b.stage.replace(/형$/, "")) ||
+      recommendationTermOrder(a.semester) - recommendationTermOrder(b.semester));
+    const count = required.length - pending.length;
+    const progress = required.length ? count / required.length : 0;
+    return { track, pending, count, total: required.length, progress, rate: Math.round(progress * 100), fit: scoreTrack(student, track) };
+  }).filter((item) => item.total).sort((a, b) =>
+    b.progress - a.progress ||
+    (a.progress && b.progress ? a.pending.length - b.pending.length : 0) ||
+    b.fit.score - a.fit.score);
 }
 
-function renderRecommendationRow(item, index) {
-  return `
-    <article class="recommend-row">
-      <div class="toolbar">
-        <span class="track-chip"><span class="track-dot" style="--track-color:${item.track.color}"></span>${index + 1}. ${h(item.track.name)}</span>
-        <strong>${item.score}점</strong>
+function recommendationTermOrder(semester) {
+  const [, grade, term] = /^(\d)(?:-([12])$|학년$)/.exec(semester) || [];
+  return grade ? Number(grade) * 3 + Number(term || 0) : 0;
+}
+
+function renderPriorityTrack(item) {
+  const next = item.pending[0];
+  return `<section class="panel recommendation-feature">
+    <div class="advisor-priority-main">
+      <span class="advisor-priority-label">${icon("cap")} ${item.count ? "이수 가능성이 가장 높은 트랙" : "우선 탐색 트랙 · 이수 근거 부족"}</span>
+      <h2>${h(item.track.name)}</h2>
+      <p>${item.count ? `필수 모듈 ${item.total}개 중 ${item.count}개 이수 · ${item.pending.length}개 남음` : `이수 기록이 없어 전공·관심분야·목표 트랙을 기준으로 제시합니다.`}</p>
+    </div>
+    <div class="recommendation-score" style="--advisor-rate:${item.progress * 100}%">
+      <div><strong>${item.rate}<small>%</small></strong><span>필수 모듈 이수</span></div>
+    </div>
+    <div class="advisor-next-module">
+      ${icon(next ? "arrow" : "check")}
+      <div><small>${next ? "우선 확인할 필수 과정" : "필수 모듈 이수 완료"}</small>
+      <strong>${next ? `${h(next.title)} · ${h(next.stage)}` : "공식 수료 신청 요건 확인"}</strong></div>
+    </div>
+  </section>`;
+}
+
+function advisorStageProgress(student, track) {
+  const completed = new Set(student.completedModules);
+  return STAGES.map((stage) => {
+    const modules = trackStageOwnModules(track.id, stage);
+    return { stage, total: modules.length, count: modules.filter((module) => completed.has(module.id)).length };
+  });
+}
+
+function renderAdvisorStages(student, track) {
+  return `<section class="panel advisor-stages">
+    <div class="panel-header"><div><h2 class="panel-title">단계별 학습 경로</h2><p class="panel-subtitle">각 단계의 필수 모듈 기준</p></div>${icon("map")}</div>
+    <ol class="panel-body advisor-stage-list">
+      ${advisorStageProgress(student, track).map(({ stage, total, count }) => {
+        const rate = total ? Math.round(count / total * 100) : 0;
+        const status = !total ? "해당 없음" : count === total ? "이수 완료" : count ? "이수 중" : "미이수";
+        return `<li class="advisor-stage">
+          <span class="advisor-stage-icon" aria-hidden="true">${icon(count && count === total ? "check" : !total ? "minus" : "cap")}</span>
+          <div class="advisor-stage-content">
+            <div><strong>${stage}</strong><span>${status}</span></div>
+            ${total ? `<div class="advisor-stage-meter"><div class="progress" aria-hidden="true"><span style="width:${rate}%"></span></div><small>${count}/${total}개</small></div>` : ""}
+          </div>
+        </li>`;
+      }).join("")}
+    </ol>
+  </section>`;
+}
+
+function renderAdvisorTrackChart(ranking) {
+  return `<section class="panel advisor-track-chart">
+    <div class="panel-header"><div><h2 class="panel-title">트랙별 이수율 비교</h2><p class="panel-subtitle">학생의 필수 모듈 이수 기준</p></div>${icon("chart")}</div>
+    <div class="panel-body">
+      <ol class="advisor-chart-rows">
+        ${ranking.map((item, index) => `<li${index ? "" : ' class="advisor-chart-priority"'}>
+          <span class="advisor-chart-label">${h(item.track.name)}</span>
+          <span class="advisor-chart-bar" aria-hidden="true"><span style="width:${item.progress * 100}%"></span></span>
+          <strong>${item.rate}%</strong>
+        </li>`).join("")}
+      </ol>
+      <div class="advisor-chart-scale" aria-hidden="true"><div><span>0</span><span>50</span><span>100%</span></div></div>
+    </div>
+  </section>`;
+}
+
+function extracurricularRecommendations() {
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+  return EXTRACURRICULAR_PROGRAMS.map((program) => {
+    const closed = Boolean(program.closes && today > program.closes);
+    const status = !program.closes ? "" : closed ? "마감" : today < program.opens ? "예정" : "공고상 접수 중";
+    const schedule = status ? `접수 ${program.opens} ~ ${program.closes} (${status})` : "다음 일정은 공식 안내에서 확인";
+    return { ...program, closed, schedule };
+  }).sort((a, b) => Number(a.closed) - Number(b.closed));
+}
+
+function renderExtracurricularCard(item) {
+  return `<article class="advisor-activity">
+    <h3><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.title)} ↗</a></h3>
+    <p>${h(item.description)}</p>
+    <p class="row-meta">${h(item.schedule)}</p>
+  </article>`;
+}
+
+function studentAdvisorGuidance(student, priority, activities) {
+  const next = priority.pending[0];
+  const track = priority.track.name;
+  const competition = activities.find((item) => item.type === "공모전" && !item.closed);
+  const sections = [
+    priority.count ? `지금까지 이수한 과목을 바탕으로 ${track} 트랙을 우선 검토해 보세요.` :
+      `이수 기록을 확인한 뒤 전공과 관심분야를 바탕으로 ${track} 트랙을 살펴보세요.`,
+    next ? `수강 계획은 ${next.title}부터 살펴보고, 개설 학기와 수강 요건을 확인하세요.` :
+      "필수 과정을 모두 이수했습니다. 수료 신청 일정과 제출 서류를 확인하세요."
+  ];
+  if (priority.track.id !== student.targetTrack) {
+    sections[0] += " 현재 목표 트랙과 함께 놓고 수강 계획을 상의해 봅시다.";
+  }
+  if (competition) {
+    sections.push(`AI 아이디어 공모전에 관심이 있다면 ‘${TRACK_PROJECT_TOPICS[priority.track.id]}’ 주제를 전공과 연결해 보세요.`);
+  } else {
+    sections.push(`비교과 특강의 다음 일정을 확인하고 ${track} 기술의 전공 활용 사례를 찾아보세요.`);
+  }
+  return sections;
+}
+
+function renderRecommend() {
+  const { student, ranking, priority, activities, guidance, career } = studentReportData(selectedStudent());
+  return `<section class="view advisor-report">
+    <header class="panel-header advisor-student">
+      <div class="advisor-student-identity"><span class="student-avatar" aria-hidden="true">${h(student.name.slice(0, 1))}</span><div><h2 class="panel-title">${h(student.name)} 학생</h2><p class="panel-subtitle">${h(student.major)} · ${h(student.grade)}학년 · 현재 목표 ${h(trackById(student.targetTrack).name)}</p></div></div>
+      <button type="button" class="button secondary advisor-print" data-action="operations-print" aria-label="레포트 인쇄 또는 PDF 저장">${icon("download")} 인쇄·PDF</button>
+    </header>
+    <div class="advisor-overview">
+      ${renderPriorityTrack(priority)}
+      ${renderAdvisorStages(student, priority.track)}
+      ${renderAdvisorTrackChart(ranking)}
+    </div>
+    <section class="panel advisor-handout">
+      <div class="panel-header"><h2 class="panel-title">교수자 안내</h2><button type="button" class="button secondary" data-action="copy-student-recommendation">${icon("copy")} 문구 복사</button></div>
+      <div class="panel-body">
+        <ul id="student-recommendation-message" class="advisor-guidance" tabindex="-1">${guidance.map((item) => `<li>${h(item)}</li>`).join("")}</ul>
+        <div class="filter-group advisor-delivery">
+          <button type="button" class="button secondary" data-action="download-student-report">${icon("download")} 학생용 PDF 다운로드</button>
+          <button type="button" class="button" data-action="open-student-report-email">${icon("mail")} 메일 발송</button>
+        </div>
+        <p id="advisor-copy-status" class="row-meta" role="status"></p>
       </div>
-      <div class="progress"><span style="width:${item.score}%; --bar-color:${item.track.color}"></span></div>
-      <p class="row-meta">${h(item.reason)}</p>
-      <span class="badge-row">
-        <span class="badge">${h(item.track.target)}</span>
-        <span class="badge">${h(item.track.group)}</span>
-        <span class="badge ${item.match === "강력 추천" ? "success" : "warning"}">${h(item.match)}</span>
-      </span>
-    </article>
-  `;
+    </section>
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">비교과 추천</h2>
+        <a href="${BOOTCAMP_POSTS}#posts" target="_blank" rel="noopener noreferrer">부트캠프 게시판 ↗</a>
+      </div>
+      <div class="panel-body advisor-activities">${activities.map(renderExtracurricularCard).join("")}</div>
+    </section>
+    <div class="advisor-grid advisor-career">
+      ${career.map((section) => `<section class="panel panel-body"><h2 class="panel-title">${section.title}</h2><p>${section.introduction}</p><p class="row-meta">${section.details}</p></section>`).join("")}
+    </div>
+    <dialog class="student-report-dialog" id="student-report-dialog" aria-labelledby="student-report-dialog-title">
+      <form id="student-report-email-form" data-student-id="${h(student.id)}">
+        <div class="panel-header">
+          <div><h2 class="panel-title" id="student-report-dialog-title">학생용 레포트 메일</h2><p class="panel-subtitle">${h(student.name)} 학생 · A4 1쪽 PDF 첨부</p></div>
+          <button class="button secondary" type="button" data-action="close-student-report-email">닫기</button>
+        </div>
+        <div class="panel-body">
+          <label for="student-report-recipient">받는 학생 이메일</label>
+          <input class="input" type="email" id="student-report-recipient" name="recipient" autocomplete="off" maxlength="254" required />
+          <p class="panel-subtitle" id="student-report-email-help"></p>
+          <div class="filter-group student-report-email-actions">
+            <button class="button secondary" type="submit" value="draft">첨부된 메일 초안 다운로드</button>
+            <button class="button" type="submit" value="send" hidden>Gmail로 보내기</button>
+          </div>
+          <p class="row-meta" id="student-report-email-status" role="status"></p>
+        </div>
+      </form>
+    </dialog>
+  </section>`;
 }
 
 function option(value, label, selected) {
@@ -4448,6 +4627,105 @@ function riskClass(risk) {
   if (risk === "높음") return "danger";
   if (risk === "중간") return "warning";
   return "success";
+}
+
+async function copyStudentRecommendation() {
+  const guidance = document.getElementById("student-recommendation-message");
+  const status = document.getElementById("advisor-copy-status");
+  if (!guidance || !status) return;
+  const message = Array.from(guidance.children, (item) => item.textContent).join("\n\n");
+  try {
+    await navigator.clipboard.writeText(message);
+    status.textContent = "학생 안내 문구를 복사했습니다.";
+  } catch {
+    guidance.focus();
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(guidance);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status.textContent = "안내 문구를 선택했습니다. 복사 단축키로 복사하세요.";
+  }
+}
+
+function studentReportData(student) {
+  const ranking = rankCompletionTracks(student);
+  const priority = ranking[0];
+  const activities = extracurricularRecommendations();
+  const guidance = studentAdvisorGuidance(student, priority, activities);
+  const stages = advisorStageProgress(student, priority.track);
+  return { student, ranking, priority, activities, guidance, stages, career: STUDENT_CAREER_SECTIONS };
+}
+
+function openStudentReportEmail() {
+  const dialog = document.getElementById("student-report-dialog");
+  const form = document.getElementById("student-report-email-form");
+  const status = document.getElementById("student-report-email-status");
+  const help = document.getElementById("student-report-email-help");
+  const send = form.querySelector('[value="send"]');
+  form.reset();
+  delete form.dataset.sent;
+  status.textContent = "";
+  const gmailEnabled = Boolean(StudentReport.gmailClientId());
+  send.hidden = !gmailEnabled;
+  send.disabled = true;
+  send.dataset.ready = "";
+  help.textContent = gmailEnabled ? "Gmail 발신 계정을 선택하면 PDF를 첨부해 입력한 주소로 발송합니다." :
+    "메일 초안(.eml)을 받은 뒤 지원되는 메일 앱에서 열어 발송하세요. PDF가 첨부됩니다.";
+  dialog.oncancel = (event) => {
+    if (form.dataset.busy === "true") event.preventDefault();
+  };
+  dialog.showModal();
+  form.elements.recipient.focus();
+  if (gmailEnabled) {
+    void StudentReport.prepareGmail().then(() => {
+      send.dataset.ready = "true";
+      if (form.dataset.busy !== "true") send.disabled = false;
+    }).catch((error) => {
+      if (dialog.open) status.textContent = `${error.message} 첨부된 메일 초안을 사용할 수 있습니다.`;
+    });
+  }
+}
+
+async function deliverStudentReport(form, method) {
+  if (form.dataset.busy === "true") return;
+  const student = byId(state.students, form.dataset.studentId);
+  if (!student) return;
+  const send = form.querySelector('[value="send"]');
+  const draft = form.querySelector('[value="draft"]');
+  const close = form.querySelector('[data-action="close-student-report-email"]');
+  const recipient = form.elements.recipient.value.trim();
+  const status = document.getElementById("student-report-email-status");
+  const sendEnabled = !send.disabled;
+  if (method === "send" && !sendEnabled) return;
+  form.dataset.busy = "true";
+  form.elements.recipient.disabled = true;
+  for (const button of [send, draft, close]) button.disabled = true;
+  status.textContent = method === "send" ? "Gmail 인증을 기다리는 중입니다." : "PDF를 첨부한 메일 초안을 만드는 중입니다.";
+  try {
+    const token = method === "send" ? await StudentReport.requestGmailToken() : "";
+    const data = studentReportData(student);
+    const pdf = StudentReport.makePdf(data);
+    const body = [`${student.name} 학생, 추천 레포트를 첨부했습니다.`, ...data.guidance].join("\n\n");
+    if (method === "send") {
+      status.textContent = "PDF를 첨부해 발송 중입니다.";
+      await StudentReport.sendGmail(token, { recipient, body, pdf });
+      form.dataset.sent = "true";
+      status.textContent = `${recipient} 주소로 발송했습니다.`;
+    } else {
+      const mime = await StudentReport.message({ recipient, body, pdf, draft: true });
+      StudentReport.download(new Blob([mime], { type: "message/rfc822" }), "student-recommendation.eml");
+      status.textContent = "메일 초안을 내려받았습니다. 지원되는 메일 앱에서 열어 보내세요.";
+    }
+  } catch (error) {
+    status.textContent = error.message || "메일을 준비하지 못했습니다.";
+  } finally {
+    delete form.dataset.busy;
+    send.disabled = form.dataset.sent === "true" || send.dataset.ready !== "true";
+    form.elements.recipient.disabled = false;
+    draft.disabled = false;
+    close.disabled = false;
+  }
 }
 
 function handleAction(target) {
@@ -4542,6 +4820,9 @@ function handleAction(target) {
     state.dashboardTrackStage = same ? null : target.dataset.stage || null;
     state.dashboardTrackStatus = same ? "all" : target.dataset.status;
     render();
+    if (target.hasAttribute("data-scroll-to-results")) {
+      document.getElementById("operations-track-results")?.focus();
+    }
     return;
   }
   if (action === "operations-audience") {
@@ -4574,6 +4855,38 @@ function handleAction(target) {
     render();
     return;
   }
+  if (action === "open-advisor-report") {
+    state.selectedStudentId = target.dataset.id;
+    state.view = "recommend";
+    render();
+    window.scrollTo(0, 0);
+    document.getElementById("page-title")?.focus({ preventScroll: true });
+    return;
+  }
+  if (action === "copy-student-recommendation") {
+    void copyStudentRecommendation();
+    return;
+  }
+  if (action === "download-student-report") {
+    const student = selectedStudent();
+    const filename = student.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").slice(0, 70);
+    const status = document.getElementById("advisor-copy-status");
+    try {
+      StudentReport.download(StudentReport.makePdf(studentReportData(student)), `${filename}_부트캠프_추천_레포트.pdf`);
+      status.textContent = "학생용 PDF를 내려받았습니다.";
+    } catch {
+      status.textContent = "PDF를 만들지 못했습니다. 페이지를 새로고침한 뒤 다시 시도하세요.";
+    }
+    return;
+  }
+  if (action === "open-student-report-email") {
+    openStudentReportEmail();
+    return;
+  }
+  if (action === "close-student-report-email") {
+    document.getElementById("student-report-dialog")?.close();
+    return;
+  }
   if (action === "operations-print") {
     window.print();
     return;
@@ -4581,8 +4894,14 @@ function handleAction(target) {
   if (!action) return;
 
   if (action === "set-view") {
+    const changed = state.view !== target.dataset.view;
     state.view = target.dataset.view;
     render();
+    if (changed) {
+      window.scrollTo(0, 0);
+      document.getElementById("page-title")?.focus({ preventScroll: true });
+    }
+    return;
   }
 
   if (action === "open-sidebar-transcript-upload") {
@@ -5081,6 +5400,12 @@ document.addEventListener("input", (event) => {
 });
 
 document.addEventListener("submit", async (event) => {
+  if (event.target.id === "student-report-email-form") {
+    event.preventDefault();
+    await deliverStudentReport(event.target, event.submitter?.value || "draft");
+    return;
+  }
+
   if (event.target.id === "pbl-register-form") {
     event.preventDefault();
     registerPblApplication(new FormData(event.target));
