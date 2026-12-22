@@ -569,6 +569,19 @@ button {
 .dashboard-journey-stage.is-blocked { --journey-color: var(--danger); }
 .dashboard-journey-stage.is-unavailable { --journey-color: var(--line-strong); }
 
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-journey.is-animating .dashboard-journey-stage:not(.is-unavailable) .progress > span {
+    transform-origin: left center;
+    animation: journey-bar-fill 550ms cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: calc(var(--journey-stage-index) * 80ms);
+  }
+}
+
+@keyframes journey-bar-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 .dashboard-journey-stage:hover,
 .dashboard-journey-stage:focus-visible {
   color: var(--primary);

@@ -1433,16 +1433,18 @@ function renderDashboardJourney() {
   const stages = STAGES.map((stage) => ({ stage, info: completionStageInfo(student, stage) }));
   const next = stages.flatMap(({ stage, info }) => info ? info.pending.map((module) => ({ stage, module })) : [])[0];
   const advanced = stages[2].info;
-  return `<section class="panel dashboard-journey" aria-label="학생 학습 경로">
+  const progressKey = JSON.stringify([student.id, state.dashboardYear, state.dashboardSemester, ...stages.map(({ info }) => info?.progress.rate)]);
+  const previousKey = document.getElementById("dashboard-journey")?.dataset?.progressKey;
+  return `<section id="dashboard-journey" class="panel dashboard-journey${previousKey !== progressKey ? " is-animating" : ""}" data-progress-key="${h(progressKey)}" aria-label="학생 학습 경로">
     <div class="panel-header dashboard-journey-header">
       <div><h3 class="panel-title">${h(student.name)} 학생 학습 경로</h3><p class="panel-subtitle">${h(track.name)} · ${h(student.major)} · ${h(student.grade)}학년</p></div>
       <div class="filter-group"><button type="button" class="button secondary" data-action="dashboard-open-history">${icon("history")} 수강이력</button><button type="button" class="button" data-action="operations-report" data-id="${h(student.id)}">상담 레포트</button></div>
     </div>
     <div class="dashboard-journey-stages">
-      ${stages.map(({ stage, info }) => `<button type="button" class="dashboard-journey-stage ${info ? `is-${info.status}` : "is-unavailable"}" data-action="dashboard-stage-detail" data-stage="${h(stage)}" aria-label="${h(stage)} ${info ? `${h(info.label)} ${info.progress.rate}%` : "해당 없음"} 수료 판정 보기">
+      ${stages.map(({ stage, info }, index) => `<button type="button" class="dashboard-journey-stage ${info ? `is-${info.status}` : "is-unavailable"}" data-action="dashboard-stage-detail" data-stage="${h(stage)}" aria-label="${h(stage)} ${info ? `${h(info.label)} ${info.progress.rate}%` : "해당 없음"} 수료 판정 보기">
         <span class="dashboard-journey-stage-head"><strong>${h(stage)}</strong><span>${info ? h(info.label) : "해당 없음"}</span></span>
         <span class="dashboard-journey-stage-rate">${info ? `${info.progress.rate}%` : "-"}</span>
-        <span class="progress"><span style="width:${info ? info.progress.rate : 0}%;--bar-color:var(--journey-color)"></span></span>
+        <span class="progress"><span style="width:${info ? info.progress.rate : 0}%;--bar-color:var(--journey-color);--journey-stage-index:${index}"></span></span>
         <small>${info ? `${info.progress.count}/${info.progress.total}개 필수 모듈` : "개설 과정 없음"}${stage === "고급" && info ? " · 3단계 합산" : ""}</small>
       </button>`).join("")}
     </div>
