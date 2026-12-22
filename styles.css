@@ -1837,13 +1837,16 @@ button {
 .internship-source-note { margin-top: 12px; }
 .advisor-handout .button { width: auto; flex-shrink: 0; }
 .advisor-guidance {
-  display: grid;
-  gap: 7px;
-  margin: 0;
-  padding-left: 20px;
-  line-height: 1.55;
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  margin-top: 9px;
+  padding: 11px 13px;
+  border-left: 3px solid var(--accent);
+  font-size: 14px;
+  line-height: 1.65;
 }
-.advisor-guidance li::marker { color: var(--accent); }
+.advisor-guidance-print { display: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .advisor-handout [role="status"]:empty { display: none; }
 .advisor-career p { margin: 7px 0 0; }
 .advisor-delivery { margin-top: 10px; flex-wrap: wrap; }
@@ -4570,7 +4573,11 @@ button {
   .app-shell[data-page="recommend"] .topbar,
   .app-shell[data-page="recommend"] #global-search-results-slot,
   .advisor-report button,
+  .advisor-guidance,
+  #advisor-guidance-help,
   .advisor-handout [role="status"] { display: none !important; }
+
+  .advisor-guidance-print { display: block; margin: 0; }
 
   body:has(.advisor-report),
   .app-shell[data-page="recommend"],

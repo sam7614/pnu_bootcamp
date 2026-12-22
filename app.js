@@ -4605,7 +4605,10 @@ function renderRecommend() {
     <section class="panel advisor-handout">
       <div class="panel-header"><h2 class="panel-title">교수자 안내</h2><button type="button" class="button secondary" data-action="copy-student-recommendation">${icon("copy")} 문구 복사</button></div>
       <div class="panel-body">
-        <ul id="student-recommendation-message" class="advisor-guidance" tabindex="-1">${guidance.map((item) => `<li>${h(item)}</li>`).join("")}</ul>
+        <p id="advisor-guidance-help" class="panel-subtitle">${typeof student.advisorGuidance === "string" ? "수정한 문구는 학생별로 이 브라우저에 저장되며 PDF와 메일에 반영됩니다." : "참고 초안입니다. 학생에게 전달할 내용을 직접 수정하세요."}</p>
+        <textarea id="student-recommendation-message" class="textarea advisor-guidance" rows="4" aria-label="학생에게 전달할 교수자 안내" aria-describedby="advisor-guidance-help" placeholder="학생에게 전달할 내용을 입력하세요.">
+${h(guidance)}</textarea>
+        <p id="advisor-guidance-print" class="advisor-guidance-print">${h(guidance)}</p>
         <div class="filter-group advisor-delivery">
           <button type="button" class="button secondary" data-action="download-student-report">${icon("download")} 학생용 PDF 다운로드</button>
           <button type="button" class="button" data-action="open-student-report-email">${icon("mail")} 메일 발송</button>
@@ -4709,18 +4712,28 @@ async function copyStudentRecommendation() {
   const guidance = document.getElementById("student-recommendation-message");
   const status = document.getElementById("advisor-copy-status");
   if (!guidance || !status) return;
-  const message = Array.from(guidance.children, (item) => item.textContent).join("\n\n");
   try {
-    await navigator.clipboard.writeText(message);
+    await navigator.clipboard.writeText(guidance.value);
     status.textContent = "학생 안내 문구를 복사했습니다.";
   } catch {
     guidance.focus();
-    const selection = window.getSelection();
-    const range = document.createRange();
-    range.selectNodeContents(guidance);
-    selection.removeAllRanges();
-    selection.addRange(range);
+    guidance.select();
     status.textContent = "안내 문구를 선택했습니다. 복사 단축키로 복사하세요.";
+  }
+}
+
+function saveStudentAdvisorGuidance(value) {
+  selectedStudent().advisorGuidance = value;
+  document.getElementById("advisor-guidance-print").textContent = value;
+  const status = document.getElementById("advisor-copy-status");
+  const help = document.getElementById("advisor-guidance-help");
+  try {
+    persist();
+    const savedHelp = "수정한 문구는 학생별로 이 브라우저에 저장되며 PDF와 메일에 반영됩니다.";
+    if (help.textContent !== savedHelp) help.textContent = savedHelp;
+    if (status.textContent) status.textContent = "";
+  } catch {
+    status.textContent = "브라우저에 저장하지 못했습니다. 현재 화면에서 문구 복사와 PDF 다운로드는 사용할 수 있습니다.";
   }
 }
 
@@ -4728,7 +4741,8 @@ function studentReportData(student) {
   const ranking = rankCompletionTracks(student);
   const priority = ranking[0];
   const activities = extracurricularRecommendations();
-  const guidance = studentAdvisorGuidance(student, priority, activities);
+  const guidance = typeof student.advisorGuidance === "string" ? student.advisorGuidance :
+    studentAdvisorGuidance(student, priority, activities).join("\n");
   const stages = advisorStageProgress(student, priority.track);
   const internships = internshipRecommendations(ranking);
   return { student, ranking, priority, activities, guidance, stages, internships, employment: STUDENT_EMPLOYMENT_SECTION };
@@ -4783,7 +4797,7 @@ async function deliverStudentReport(form, method) {
     const token = method === "send" ? await StudentReport.requestGmailToken() : "";
     const data = studentReportData(student);
     const pdf = StudentReport.makePdf(data);
-    const body = [`${student.name} 학생, 추천 레포트를 첨부했습니다.`, ...data.guidance].join("\n\n");
+    const body = [`${student.name} 학생, 추천 레포트를 첨부했습니다.`, data.guidance].filter(Boolean).join("\n\n");
     if (method === "send") {
       status.textContent = "PDF를 첨부해 발송 중입니다.";
       await StudentReport.sendGmail(token, { recipient, body, pdf });
@@ -4951,8 +4965,8 @@ function handleAction(target) {
     try {
       StudentReport.download(StudentReport.makePdf(studentReportData(student)), `${filename}_부트캠프_추천_레포트.pdf`);
       status.textContent = "학생용 PDF를 내려받았습니다.";
-    } catch {
-      status.textContent = "PDF를 만들지 못했습니다. 페이지를 새로고침한 뒤 다시 시도하세요.";
+    } catch (error) {
+      status.textContent = error instanceof RangeError ? error.message : "PDF를 만들지 못했습니다. 페이지를 새로고침한 뒤 다시 시도하세요.";
     }
     return;
   }
@@ -5432,6 +5446,11 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("input", (event) => {
+  if (event.target.id === "student-recommendation-message") {
+    saveStudentAdvisorGuidance(event.target.value);
+    return;
+  }
+
   if (event.target.id === "completion-search") {
     const position = event.target.selectionStart;
     state.completionSearch = event.target.value;

@@ -43,21 +43,26 @@ const StudentReport = (() => {
       }
     }
 
-    function paragraph(value, x, y, maxWidth) {
-      ctx.font = `400 23px ${font}`;
-      let line = "";
-      for (const word of value.split(" ")) {
-        const candidate = line ? `${line} ${word}` : word;
-        if (line && ctx.measureText(candidate).width > maxWidth) {
-          text(line, x, y, 23, { maxWidth });
-          y += 31;
-          line = word;
-        } else {
-          line = candidate;
+    function wrapGuidance(value, size) {
+      ctx.font = `400 ${size}px ${font}`;
+      return value.trim().split(/\r?\n/).flatMap((paragraph) => {
+        const lines = [];
+        let line = "";
+        for (const character of paragraph) {
+          if (line && ctx.measureText(line + character).width > width) {
+            const lastSpace = line.lastIndexOf(" ");
+            const breakAt = lastSpace > 0 ? lastSpace : line.length;
+            lines.push(line.slice(0, breakAt).trimEnd());
+            line = line.slice(breakAt).trimStart();
+          }
+          if (line && ctx.measureText(line + character).width > width) {
+            lines.push(line);
+            line = "";
+          }
+          line += character;
         }
-      }
-      text(line, x, y, 23, { maxWidth });
-      return y + 31;
+        return [...lines, line.trimEnd()];
+      });
     }
 
     box(0, 0, canvas.width, canvas.height, "#fcf8f1");
@@ -99,11 +104,23 @@ const StudentReport = (() => {
       if (count) box(x + 18, 713, 322 * count / total, 10, "#18796b", 5);
     });
 
-    text("교수자 안내", left, 816, 32, { weight: 700 });
-    let y = 859;
-    for (const line of guidance) {
-      box(left + 2, y - 13, 7, 7, "#18796b", 3.5);
-      y = paragraph(line, left + 24, y, width - 24) + 7;
+    let y = 802;
+    if (guidance.trim()) {
+      text("교수자 안내", left, 816, 32, { weight: 700 });
+      const guidanceStart = 859;
+      const remainingHeight = 22 + 39 + activities.length * 86 + 14 + 175;
+      const guidanceSpace = 1626 - 24 - remainingHeight - guidanceStart;
+      const layout = [23, 21, 19].map((size) => ({
+        size,
+        lines: wrapGuidance(guidance, size),
+        lineHeight: size + 8
+      })).find(({ lines, lineHeight }) => lines.length * lineHeight <= guidanceSpace);
+      if (!layout) throw new RangeError("PDF를 한 장으로 만들 수 있도록 교수자 안내를 줄여 주세요.");
+      y = guidanceStart;
+      for (const line of layout.lines) {
+        text(line, left, y, layout.size);
+        y += layout.lineHeight;
+      }
     }
 
     y += 22;
