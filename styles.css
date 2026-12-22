@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Freesentation";
+  src: url("./assets/fonts/Freesentation-3Light.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --bg: #c4aa8d;
@@ -18,7 +26,8 @@
   --success: #148565;
   --radius: 22px;
   --shadow: 0 12px 30px #38271914;
-  font-family: "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif;
+  font-family: "Freesentation", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif;
+  font-weight: 300;
 }
 
 * {
