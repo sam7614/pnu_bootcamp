@@ -914,20 +914,39 @@ button {
   background: #fffaf5ad;
 }
 
-.operations-table tbody tr:last-child th,
-.operations-table tbody tr:last-child td {
+.operations-table > tbody:last-child > tr:last-child > th,
+.operations-table > tbody:last-child > tr:last-child > td {
   border-bottom: 0;
 }
 
-.operations-table tbody th .track-dot {
-  display: inline-block;
-  margin-right: 8px;
+.operations-mobile-track-row,
+.operations-mobile-not-applicable {
+  display: none;
 }
 
 .operations-table .operations-track-name {
-  vertical-align: top;
-  padding-top: 14px;
-  min-width: 130px;
+  width: 24%;
+  min-width: 176px;
+  padding-inline-end: 18px;
+  vertical-align: middle;
+}
+
+.operations-track-label {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  max-width: 228px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--track-color);
+  border-radius: 11px;
+  background: var(--surface);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--track-color) 13%, var(--surface)), var(--surface));
+  color: var(--text);
+  font-size: clamp(18px, 1.55vw, 23px);
+  font-weight: 800;
+  line-height: 1.2;
 }
 
 .operations-stage-row > th[scope="row"] {
@@ -4158,6 +4177,51 @@ button {
   }
 }
 
+@media (max-width: 850px) {
+  .operations-table { font-size: 12px; }
+
+  .operations-table th,
+  .operations-table td {
+    padding: 9px 7px;
+  }
+
+  .operations-table .operations-cell-secondary,
+  .operations-table .operations-track-heading,
+  .operations-table .operations-track-name,
+  .operations-table .operations-rate .progress {
+    display: none;
+  }
+
+  .operations-mobile-track-row { display: table-row; }
+  .operations-mobile-not-applicable { display: table-cell; }
+
+  .operations-table .operations-mobile-track-name {
+    padding: 9px 0 2px;
+    border-bottom: 0;
+  }
+
+  .operations-track-label {
+    min-height: 39px;
+    max-width: none;
+    padding-block: 7px;
+    font-size: 17px;
+  }
+
+  .operations-table .operations-stage-label {
+    min-width: 55px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .operations-stage-row.is-track-start > th,
+  .operations-stage-row.is-track-start > td {
+    border-top: 0;
+  }
+
+  .operations-table .operations-count { padding: 4px 2px; }
+  .operations-table .operations-rate { display: block; min-width: 0; }
+}
+
 @media (max-width: 720px) {
   .advisor-overview { grid-template-columns: minmax(0, 1fr); }
   .advisor-track-chart { grid-column: 1; }
@@ -4335,53 +4399,8 @@ button {
     grid-row: 1;
   }
 
-  .operations-table th,
-  .operations-table td {
-    padding: 9px 7px;
-  }
-
-  .operations-table .operations-cell-secondary {
-    display: none;
-  }
-
-  .operations-table .operations-track-heading,
-  .operations-table .operations-track-name {
-    display: none;
-  }
-
-  .operations-table .operations-stage-label {
-    min-width: 94px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .operations-table .operations-stage-label::before {
-    display: block;
-    color: var(--muted);
-    content: attr(data-track-name);
-    font-size: 11px;
-    font-weight: 700;
-  }
-
-  .operations-table .operations-count {
-    padding: 4px 2px;
-  }
-
-  .operations-table .operations-rate {
-    display: block;
-    min-width: 0;
-  }
-
-  .operations-table .operations-rate .progress {
-    display: none;
-  }
-
   .operations-stage-checks {
     grid-template-columns: 1fr;
-  }
-
-  .operations-table {
-    font-size: 12px;
   }
 
   .operations-count {
