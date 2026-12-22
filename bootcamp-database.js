@@ -63,12 +63,13 @@ const BootcampDatabase = (() => {
     return result(database().rpc("pnu_bootcamp_can_access"));
   }
 
-  async function loadStudents() {
+  async function loadStudents(workspace) {
+    const table = workspace === "demo" ? "pnu_bootcamp_demo_students" : "pnu_bootcamp_students";
     const pageSize = 200;
     const rows = [];
     let lastId = "";
     while (true) {
-      const page = await result(database().from("pnu_bootcamp_students")
+      const page = await result(database().from(table)
         .select("id,record,revision,created_at").gt("id", lastId).order("id").limit(pageSize));
       rows.push(...page);
       if (page.length < pageSize) break;
@@ -77,9 +78,14 @@ const BootcampDatabase = (() => {
     return rows.sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
   }
 
-  function saveStudents(changes) {
-    return result(database().rpc("pnu_bootcamp_save_students", { changes }));
+  function saveStudents(workspace, changes) {
+    const rpc = workspace === "demo" ? "pnu_bootcamp_save_demo_students" : "pnu_bootcamp_save_students";
+    return result(database().rpc(rpc, { changes }));
   }
 
-  return { session, signIn, readActivationToken, activate, signOut, onSignOut, canAccess, loadStudents, saveStudents };
+  function deleteDemoStudents() {
+    return result(database().from("pnu_bootcamp_demo_students").delete().neq("id", ""));
+  }
+
+  return { session, signIn, readActivationToken, activate, signOut, onSignOut, canAccess, loadStudents, saveStudents, deleteDemoStudents };
 })();
