@@ -660,11 +660,11 @@ button {
   height: 9px;
   margin-right: 5px;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--chart-color);
   content: "";
 }
 
-.chart-legend span:last-child::before,
+.chart-legend .chart-legend-pending::before,
 .chart-pending {
   background: repeating-linear-gradient(135deg, #d3b295 0 3px, #edd9c5 3px 6px);
 }
@@ -706,7 +706,15 @@ button {
   color: var(--text);
 }
 
-.chart-column:hover { background: #836b5218; }
+.chart-column:not(:disabled):hover { background: #836b5218; }
+
+.chart-column:disabled .chart-stack {
+  width: 100%;
+  padding-bottom: 4px;
+  color: var(--muted);
+  font-size: clamp(8px, .8vw, 11px);
+  white-space: nowrap;
+}
 
 .chart-stack {
   display: flex;
@@ -719,7 +727,7 @@ button {
 
 .chart-stack > span { height: var(--bar-size); }
 .chart-pending { border-radius: 5px 5px 0 0; }
-.chart-completed { background: var(--accent); }
+.chart-completed { background: var(--chart-color); }
 .chart-label { align-self: end; white-space: nowrap; font-size: clamp(9px, .83vw, 12px); }
 
 .completion-heading {

@@ -171,6 +171,12 @@ const SAMPLE_STUDENTS = createSampleStudents();
 
 const STORAGE_KEY = "pnu.bootcamp.students.v5";
 const STAGES = ["초급", "중급", "고급"];
+const OPERATIONS_METRICS = [
+  { id: "all", label: "관리 학생", stage: null, color: "#205d54", icon: "users" },
+  { id: "초급", label: "초급 이수", stage: "초급", color: "#147c70", icon: "check" },
+  { id: "중급", label: "중급 이수", stage: "중급", color: "#356b79", icon: "history" },
+  { id: "고급", label: "고급 이수", stage: "고급", color: "#c7502e", icon: "spark" }
+];
 const IMMERSIVE_STAGES = ["중급형", "고급형"];
 const PBL_APPLICATION_STATUSES = ["신청", "선발", "참여중", "수료", "취소"];
 const DASHBOARD_PAGE_SIZE = 10;
@@ -1301,29 +1307,38 @@ function renderDashboardFilters() {
 }
 
 function renderDashboardTrackChart(rows) {
+  const { stage, color } = OPERATIONS_METRICS.find((item) => item.id === state.dashboardFocus) || OPERATIONS_METRICS[0];
+  const periodFiltered = dashboardHasTermFilter();
   const labels = ["클라우드", "피지컬", "생성형", "XR", "보안", "산업", "융합"];
   const groups = TRACKS.map((track) => {
-    const members = rows.filter((student) => student.targetTrack === track.id);
-    const completed = members.filter((student) => operationsProgress(student, "초급")?.status === "completed").length;
-    return { track, total: members.length, completed };
+    const offered = !stage || trackStageOwnModules(track.id, stage).length > 0;
+    const members = offered ? rows.filter((student) => student.targetTrack === track.id) : [];
+    const highlighted = stage ? members.filter((student) => operationsNewlyCompleted(student, stage)).length : members.length;
+    return { track, offered, total: members.length, highlighted };
   });
   const maximum = Math.max(10, Math.ceil(Math.max(...groups.map((group) => group.total)) / 10) * 10);
-  return `<section class="panel dashboard-chart">
-    <div class="panel-header"><div><h3 class="panel-title">트랙별 초급 수료</h3><p class="panel-subtitle">${h(dashboardTermLabel())} 기준 누적 인원</p></div></div>
+  const subtitle = stage
+    ? `${dashboardTermLabel()} 기준 ${periodFiltered ? "기간 내 수료 인원" : "누적 수료 인원"}`
+    : "목표 트랙별 등록 학생 수";
+  return `<section class="panel dashboard-chart" aria-labelledby="dashboard-chart-title" style="--chart-color:${color}">
+    <div class="panel-header"><div><h3 class="panel-title" id="dashboard-chart-title">${stage ? `트랙별 ${stage} 수료` : "트랙 전체 현황"}</h3><p class="panel-subtitle">${h(subtitle)}</p></div></div>
     <div class="panel-body">
-      <div class="chart-legend"><span>수료</span><span>미수료</span></div>
+      <div class="chart-legend"><span>${stage ? "수료" : "등록 학생"}</span>${stage ? `<span class="chart-legend-pending">${periodFiltered ? "그 외" : "미수료"}</span>` : ""}</div>
       <div class="chart-area">
         <div class="chart-axis" aria-hidden="true"><span>${maximum}명</span><span>${maximum / 2}</span><span>0</span></div>
         <div class="chart-columns">
-          ${groups.map(({ track, total, completed }, index) => `
-            <button class="chart-column" type="button" data-action="operations-track" data-track="${track.id}" data-stage="초급" data-status="all" data-scroll-to-results
-              aria-label="${h(track.name)} ${total}명 중 ${completed}명 수료, 학생 보기" title="${h(track.name)} · ${completed}/${total}명 수료">
+          ${groups.map(({ track, offered, total, highlighted }, index) => {
+            const label = !offered ? "미개설" : stage ? `${total}명 중 ${highlighted}명 수료` : `등록 학생 ${total}명`;
+            return `
+            <button class="chart-column" type="button" data-action="operations-track" data-track="${track.id}" data-stage="${h(stage)}" data-status="all" data-scroll-to-results${offered ? "" : " disabled"}
+              aria-label="${h(track.name)} ${label}${offered ? ", 학생 보기" : ""}" title="${h(track.name)} · ${label}">
               <span class="chart-stack" aria-hidden="true">
-                <span class="chart-pending" style="--bar-size:${(total - completed) / maximum * 100}%"></span>
-                <span class="chart-completed" style="--bar-size:${completed / maximum * 100}%"></span>
+                ${offered && stage ? `<span class="chart-pending" style="--bar-size:${(total - highlighted) / maximum * 100}%"></span>` : ""}
+                ${offered ? `<span class="chart-completed" style="--bar-size:${highlighted / maximum * 100}%"></span>` : "미개설"}
               </span>
               <span class="chart-label">${labels[index]}</span>
-            </button>`).join("")}
+            </button>`;
+          }).join("")}
         </div>
       </div>
     </div>
@@ -1394,15 +1409,9 @@ function operationsNewlyCompleted(student, stage) {
 }
 
 function renderOperationsSummary(rows) {
-  const metrics = [
-    { id: "all", label: "관리 학생", stage: null, color: "#205d54", icon: "users" },
-    { id: "초급", label: "초급 이수", stage: "초급", color: "#147c70", icon: "check" },
-    { id: "중급", label: "중급 이수", stage: "중급", color: "#356b79", icon: "history" },
-    { id: "고급", label: "고급 이수", stage: "고급", color: "#c7502e", icon: "spark" }
-  ];
   return `
     <section class="panel operations-summary" aria-label="단계별 이수 현황">
-      ${metrics.map((item) => {
+      ${OPERATIONS_METRICS.map((item) => {
         const applicable = rows.filter((student) => operationsProgress(student, item.stage));
         const completed = item.id === "all" ? rows.length : applicable.filter((student) => operationsNewlyCompleted(student, item.stage)).length;
         const progress = applicable.filter((student) => operationsProgress(student, item.stage)?.status === "progress").length;
@@ -1410,7 +1419,7 @@ function renderOperationsSummary(rows) {
         const active = state.dashboardFocus === item.id;
         return `<button type="button" class="operations-stat ${active ? "is-active" : ""}" data-action="operations-focus" data-focus="${item.id}" style="--stat-color:${item.color}" aria-expanded="${active}">
           <span class="operations-stat-head"><span class="operations-stat-icon">${icon(item.icon)}</span><span>${item.label}</span></span><strong>${completed}<small>명</small></strong>
-          <span class="operations-stat-foot">${item.id === "all" ? "등록된 학생" : state.dashboardYear === "all" ? "누적 이수" : "선택 기간 완료"}${item.id === "all" ? "" : ` · 이수중 ${progress}명`}</span>
+          <span class="operations-stat-foot">${item.id === "all" ? "등록된 학생" : dashboardHasTermFilter() ? "선택 기간 완료" : "누적 이수"}${item.id === "all" ? "" : ` · 이수중 ${progress}명`}</span>
           ${item.stage ? `<span class="operations-stat-progress"><span class="progress"><span style="width:${average}%;--bar-color:${item.color}"></span></span><small>평균 ${average}%</small></span>` : `<span class="operations-stat-progress is-empty" aria-hidden="true"></span>`}
         </button>`;
       }).join("")}
@@ -1593,7 +1602,7 @@ function renderOperationsTrackTable(rows) {
           <tr class="operations-mobile-track-row"><th scope="rowgroup" colspan="4" class="operations-mobile-track-name">${trackLabel}</th></tr>
           ${stageRows}</tbody>`;
       }).join("")}</table></div>
-      ${selected === "all" ? "" : `<div class="operations-track-results" id="operations-track-results" tabindex="-1"><div class="operations-results-head"><strong>${h(trackById(selected).name)} · ${h(selectedStage)} · ${status === "progress" ? "이수중" : status === "completed" ? "이수" : status === "not-started" ? "미착수" : "전체"} ${filtered.length}명</strong><button type="button" class="button ghost" data-action="operations-track" data-track="all" data-status="all">닫기</button></div>
+      ${selected === "all" ? "" : `<div class="operations-track-results" id="operations-track-results" tabindex="-1"><div class="operations-results-head"><strong>${h(trackById(selected).name)} · ${selectedStage ? `${h(selectedStage)} · ` : ""}${status === "progress" ? "이수중" : status === "completed" ? "이수" : status === "not-started" ? "미착수" : "전체"} ${filtered.length}명</strong><button type="button" class="button ghost" data-action="operations-track" data-track="all" data-status="all">닫기</button></div>
         ${selectedStage === "고급" ? `<p class="operations-criteria">고급 이수 판정: 초급·중급·고급 필수 모듈을 모두 이수해야 합니다. 진행률은 세 단계의 합산값입니다.</p>` : ""}
         <div class="operations-person-grid">${filtered.map((student) => {
           const score = operationsProgress(student, selectedStage, selected);
@@ -5887,7 +5896,6 @@ document.addEventListener("change", async (event) => {
     state.dashboardCounselingPage = 1;
     state.dashboardDrilldown = null;
     state.stageOverviewDrilldown = null;
-    state.dashboardFocus = null;
     render();
   }
 
@@ -5900,7 +5908,6 @@ document.addEventListener("change", async (event) => {
     state.dashboardCounselingPage = 1;
     state.dashboardDrilldown = null;
     state.stageOverviewDrilldown = null;
-    state.dashboardFocus = null;
     render();
   }
 

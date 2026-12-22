@@ -18,13 +18,13 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
   modules: MODULES, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
-  renderDashboardJourney, renderDashboard, rankCompletionTracks
+  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
-  renderDashboardJourney, renderDashboard, rankCompletionTracks } = context.testing;
+  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -104,6 +104,43 @@ test("관리 학생 지표는 트랙 전체 수료자가 아닌 등록 학생 �
   assert.match(html, /관리 학생/);
   assert.match(html, /<strong>2<small>명<\/small><\/strong>/);
   assert.doesNotMatch(html, /전체 트랙 이수/);
+});
+
+test("대시보드 그래프가 트랙 등록 인원과 선택 단계의 기간별 수료 인원을 보여준다", (t) => {
+  const previous = { dashboardFocus: state.dashboardFocus, dashboardYear: state.dashboardYear };
+  t.after(() => Object.assign(state, previous));
+
+  const basic = trackStageOwnModules("cloud", "초급").map((item) => item.id);
+  const middle = trackStageOwnModules("cloud", "중급").map((item) => item.id);
+  const advanced = trackStageOwnModules("cloud", "고급").map((item) => item.id);
+  const students = [
+    fixture("cloud", [...basic, ...middle, ...advanced]),
+    fixture("cloud", [...basic, ...middle]),
+    fixture("cloud", basic),
+    fixture("fusion", [])
+  ];
+
+  state.dashboardFocus = null;
+  state.dashboardYear = "all";
+  const overall = renderDashboardTrackChart(students);
+  assert.match(overall, /트랙 전체 현황/);
+  assert.match(overall, /클라우드 AI 등록 학생 3명/);
+  assert.doesNotMatch(overall, /chart-pending/);
+
+  for (const [stage, count] of [["초급", 3], ["중급", 2], ["고급", 1]]) {
+    state.dashboardFocus = stage;
+    const chart = renderDashboardTrackChart(students);
+    assert.ok(chart.includes(`트랙별 ${stage} 수료`));
+    assert.ok(chart.includes(`data-track="cloud" data-stage="${stage}"`));
+    assert.ok(chart.includes(`클라우드 AI 3명 중 ${count}명 수료`));
+  }
+  assert.match(renderDashboardTrackChart(students), /data-track="fusion"[^\n]* disabled\s+aria-label="융합 AI 미개설"/);
+
+  state.dashboardFocus = "중급";
+  state.dashboardYear = "2026";
+  const filtered = renderDashboardTrackChart(students);
+  assert.match(filtered, /클라우드 AI 3명 중 0명 수료/);
+  assert.match(filtered, /기간 내 수료 인원/);
 });
 
 test("수료 판정 화면은 학생을 10명씩 보여주고 단계 상태로 필터링한다", () => {
