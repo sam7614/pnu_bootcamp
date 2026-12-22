@@ -911,8 +911,13 @@ const PAGES = {
   recommend: { label: "추천", short: "추천", icon: "spark", title: "학생 추천 레포트", description: "이수 기록을 바탕으로 지도 방향을 정하고 학생에게 전달할 내용을 준비합니다." }
 };
 
+let recommendationScoreObserver = null;
+
 function render() {
   const app = document.getElementById("app");
+  const previousScore = document.getElementById("recommendation-score");
+  recommendationScoreObserver?.disconnect();
+  recommendationScoreObserver = null;
   if (cloud && cloud.phase !== "ready") {
     app.innerHTML = renderCloudGate();
     counselingAudio?.mount(null);
@@ -949,6 +954,7 @@ function render() {
   `;
   const studentList = document.getElementById("student-table-body");
   if (studentList && studentListScroll) studentList.scrollTop = studentListScroll;
+  animateRecommendationScore(previousScore);
   counselingAudio?.mount(document.getElementById("counseling-upload-form"));
   loadVisibleCareerRecommendations();
 }
@@ -1688,7 +1694,7 @@ function renderOperationsReport() {
       <div class="filter-group"><button type="button" class="button" data-action="open-advisor-report" data-id="${h(student.id)}">추천 레포트 열기</button><button type="button" class="button secondary" data-action="operations-print">${icon("download")} 인쇄·PDF</button>
       <button type="button" class="button ghost" data-action="operations-close-report">닫기</button></div></div>
     <div class="panel-body">
-      ${renderPriorityTrack(priority)}
+      ${renderPriorityTrack(priority, student.id)}
       <div class="operations-report-facts"><div><small>전공·학년</small><strong>${h(student.major)} · ${h(student.grade)}학년</strong></div>
         <div><small>현재 트랙</small><strong>${h(track.name)}</strong></div>
         <div><small>교과형 이수</small><strong>${done.length}/${modules.length}개 · ${completionRate(student, track.id)}%</strong></div>
@@ -4850,16 +4856,18 @@ function recommendationTermOrder(semester) {
   return grade ? Number(grade) * 3 + Number(term || 0) : 0;
 }
 
-function renderPriorityTrack(item) {
+function renderPriorityTrack(item, studentId) {
   const next = item.pending[0];
+  const scoreKey = JSON.stringify([state.view, studentId, item.track.id, item.count, item.total]);
   return `<section class="panel recommendation-feature">
     <div class="advisor-priority-main">
       <span class="advisor-priority-label">${icon("cap")} ${item.count ? "이수 가능성이 가장 높은 트랙" : "우선 탐색 트랙 · 이수 근거 부족"}</span>
       <h2>${h(item.track.name)}</h2>
       <p>${item.count ? `필수 모듈 ${item.total}개 중 ${item.count}개 이수 · ${item.pending.length}개 남음` : `이수 기록이 없어 전공·관심분야·목표 트랙을 기준으로 제시합니다.`}</p>
     </div>
-    <div class="recommendation-score" style="--advisor-rate:${item.progress * 100}%">
-      <div><strong>${item.rate}<small>%</small></strong><span>필수 모듈 이수</span></div>
+    <div id="recommendation-score" class="recommendation-score" data-score-key="${h(scoreKey)}" style="--advisor-rate:${item.progress * 100}%"
+      role="meter" aria-label="필수 모듈 이수" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${item.rate}">
+      <div aria-hidden="true"><strong data-rate="${item.rate}"><span class="recommendation-score-value">${item.rate}</span><small>%</small></strong><span class="recommendation-score-label">필수 모듈 이수</span></div>
     </div>
     <div class="advisor-next-module">
       ${icon(next ? "arrow" : "check")}
@@ -4867,6 +4875,52 @@ function renderPriorityTrack(item) {
       <strong>${next ? `${h(next.title)} · ${h(next.stage)}` : "공식 수료 신청 요건 확인"}</strong></div>
     </div>
   </section>`;
+}
+
+function animateRecommendationScore(previousScore) {
+  const score = document.getElementById("recommendation-score");
+  if (!score?.dataset?.scoreKey) return;
+  if (previousScore?.dataset?.scoreKey === score.dataset.scoreKey && previousScore.dataset.motionStarted) {
+    score.dataset.motionStarted = "true";
+    return;
+  }
+
+  const rate = Number(score.getAttribute("aria-valuenow"));
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (!rate || reducedMotion.matches) return;
+
+  const value = score.querySelector(".recommendation-score-value");
+  const fill = parseFloat(score.style.getPropertyValue("--advisor-rate"));
+  value.textContent = "0";
+  score.style.setProperty("--advisor-animated-rate", "0%");
+
+  const play = () => {
+    score.dataset.motionStarted = "true";
+    const started = performance.now();
+    const duration = 520;
+    const frame = (now) => {
+      if (!score.isConnected) return;
+      const elapsed = Math.max(0, now - started);
+      if (elapsed >= duration || reducedMotion.matches) {
+        value.textContent = String(rate);
+        score.style.removeProperty("--advisor-animated-rate");
+        return;
+      }
+      const progress = 1 - (1 - elapsed / duration) ** 3;
+      value.textContent = String(Math.floor(rate * progress));
+      score.style.setProperty("--advisor-animated-rate", `${fill * progress}%`);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  };
+
+  recommendationScoreObserver = new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting || !score.isConnected) return;
+    observer.disconnect();
+    recommendationScoreObserver = null;
+    play();
+  }, { threshold: 0.25 });
+  recommendationScoreObserver.observe(score);
 }
 
 function advisorStageProgress(student, track) {
@@ -4993,7 +5047,7 @@ function renderRecommend() {
       <button type="button" class="button secondary advisor-print" data-action="operations-print" aria-label="레포트 인쇄 또는 PDF 저장">${icon("download")} 인쇄·PDF</button>
     </header>
     <div class="advisor-overview">
-      ${renderPriorityTrack(priority)}
+      ${renderPriorityTrack(priority, student.id)}
       ${renderAdvisorStages(student, priority.track)}
       ${renderAdvisorTrackChart(ranking)}
     </div>

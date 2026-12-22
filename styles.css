@@ -1780,7 +1780,7 @@ button {
   aspect-ratio: 1;
   padding: 9px;
   border-radius: 50%;
-  background: conic-gradient(var(--advisor-ring-fill) var(--advisor-rate), var(--advisor-ring-track) 0);
+  background: conic-gradient(var(--advisor-ring-fill) var(--advisor-animated-rate, var(--advisor-rate)), var(--advisor-ring-track) 0);
 }
 
 .recommendation-score > div {
@@ -1795,7 +1795,7 @@ button {
 
 .recommendation-score strong { font-size: clamp(27px, 3.3vw, 49px); line-height: 1; font-variant-numeric: tabular-nums; }
 .recommendation-score small { font-size: 0.48em; }
-.recommendation-score span { margin-top: 5px; font-size: 10px; }
+.recommendation-score-label { margin-top: 5px; font-size: 10px; }
 
 .advisor-next-module {
   display: flex;
@@ -4772,6 +4772,9 @@ button {
     --advisor-ring-track: #ddd;
   }
   .advisor-priority-label { color: #205d54; }
+  .recommendation-score { --advisor-animated-rate: var(--advisor-rate) !important; }
+  .recommendation-score-value { display: none; }
+  .recommendation-score strong::before { content: attr(data-rate); }
   .recommendation-score,
   .advisor-chart-bar,
   .advisor-stage-meter { print-color-adjust: exact; }
