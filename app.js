@@ -1287,8 +1287,10 @@ function renderDashboard() {
         ${renderDashboardTrackChart(rows)}
       </div>
       ${renderOperationsFocus(rows)}
-      ${renderOperationsWorklist(rows)}
-      ${renderOperationsReport()}
+      <div class="operations-counseling">
+        ${renderOperationsWorklist(rows)}
+        ${renderOperationsReport()}
+      </div>
       ${renderOperationsTrackTable(rows)}
       <details class="panel operations-details">
         <summary>교육과정 세부 대시보드와 성적증명서 현황</summary>
@@ -1668,7 +1670,7 @@ function renderOperationsWorklist(rows) {
           const reason = state.dashboardAudience === "outreach"
             ? `중급 ${progress.count}/${progress.total}개 이수 · ${student.grade}학년`
             : `${student.risk} 위험도 · ${student.status}`;
-          return `<button type="button" class="operations-work-row" data-action="operations-report" data-id="${h(student.id)}">
+          return `<button type="button" class="operations-work-row" data-action="operations-report" data-id="${h(student.id)}" aria-current="${student.id === state.dashboardReportStudentId}">
             <span><strong>${h(student.name)}</strong><small>${h(student.major)} · ${h(student.grade)}학년</small></span>
             <span>${h(track.name)}</span><span>${h(reason)}</span><span class="operations-row-action">레포트 보기</span>
           </button>`;

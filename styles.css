@@ -1226,9 +1226,14 @@ button {
 }
 
 .operations-work-row:hover,
-.operations-work-row:focus-visible {
+.operations-work-row:focus-visible,
+.operations-work-row[aria-current="true"] {
   background: var(--primary-soft);
   outline: none;
+}
+
+.operations-work-row[aria-current="true"] {
+  box-shadow: inset 3px 0 var(--accent);
 }
 
 .operations-work-row small {
@@ -1242,9 +1247,34 @@ button {
   font-weight: 800;
 }
 
+.operations-counseling {
+  display: grid;
+  align-items: start;
+  gap: 18px;
+}
+
+@media screen and (min-width: 1024px) {
+  .operations-counseling:has(.operations-report) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .operations-counseling:has(.operations-report) .operations-work-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.3fr) auto;
+  }
+
+  .operations-counseling:has(.operations-report) .operations-work-row > span {
+    overflow-wrap: anywhere;
+  }
+}
+
 .operations-report {
   scroll-margin-top: 18px;
   border-top: 4px solid var(--primary);
+}
+
+.operations-report > .panel-header,
+.operations-report > .panel-header .filter-group {
+  flex-wrap: wrap;
 }
 
 .operations-report-facts {
@@ -4782,12 +4812,14 @@ button {
   body:has(.operations-report) .main > :not(.operations-dashboard),
   body:has(.operations-report) .navigation,
   body:has(.operations-report) .topbar,
-  body:has(.operations-report) .operations-dashboard > :not(.operations-report),
+  body:has(.operations-report) .operations-dashboard > :not(.operations-counseling),
+  .operations-counseling:has(.operations-report) > :not(.operations-report),
   body:has(.operations-report) .operations-report .panel-header .filter-group {
     display: none !important;
   }
 
-  body:has(.operations-report) .app-shell {
+  body:has(.operations-report) .app-shell,
+  .operations-counseling:has(.operations-report) {
     display: block;
     padding: 0;
   }
