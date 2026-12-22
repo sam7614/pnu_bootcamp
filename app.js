@@ -921,11 +921,14 @@ function render() {
       ${renderNavigation("rail", "빠른 메뉴")}
       <main class="main" aria-labelledby="page-title">
         <div class="page-heading">
-          <div>
+          <div class="page-heading-copy">
             <h1 class="page-title" id="page-title" tabindex="-1">${page.title}</h1>
             <p>${page.description}</p>
           </div>
-          ${state.view === "dashboard" ? renderDashboardFilters() : ""}
+          <div class="page-heading-tools">
+            ${renderStudentTools()}
+            ${state.view === "dashboard" ? renderDashboardFilters() : ""}
+          </div>
         </div>
         ${renderCloudToolbar(document.getElementById("cloud-toolbar")?.open)}
         <div id="global-search-results-slot">${renderGlobalSearchResults()}</div>
@@ -1016,10 +1019,6 @@ function renderNavigation(layout, label) {
 }
 
 function renderTopbar() {
-  const studentOptions = state.students
-    .map((s) => `<option value="${h(s.id)}" ${s.id === selectedStudent().id ? "selected" : ""}>${h(s.name)} · ${h(trackById(s.targetTrack).name)}</option>`)
-    .join("");
-
   return `
     <header class="topbar">
       <button type="button" class="brand" data-action="set-view" data-view="dashboard" aria-label="PNU 부트캠프 대시보드">
@@ -1033,16 +1032,23 @@ function renderTopbar() {
         </label>
         <button class="search-clear-button" type="button" data-action="clear-global-search" aria-label="검색어 지우기" title="검색어 지우기">×</button>
       </div>
-      <div class="topbar-actions">
-        <select id="global-student-select" class="select" aria-label="학생 선택">${studentOptions}</select>
-        <button class="button secondary topbar-icon" type="button" data-action="export-csv" aria-label="학생 데이터를 CSV로 내보내기" title="CSV 내보내기">${icon("download")}</button>
-        <input id="sidebar-transcript-input" class="file-hidden" type="file" accept="application/pdf" tabindex="-1" aria-label="성적증명서 PDF" />
-        <button class="button topbar-upload" type="button" data-action="open-sidebar-transcript-upload" aria-label="성적증명서 PDF 업로드" title="성적증명서 PDF 업로드" ${state.transcriptUploadBusy ? "disabled" : ""}>
-          ${icon("upload")} <span>${state.transcriptUploadBusy ? "분석 중" : "성적증명서"}</span>
-        </button>
-      </div>
     </header>
   `;
+}
+
+function renderStudentTools() {
+  const activeStudent = selectedStudent();
+  const studentOptions = state.students.map((student) =>
+    option(student.id, `${student.name} · ${trackById(student.targetTrack).name}`, activeStudent?.id)).join("");
+  return `<div class="student-tools" role="group" aria-label="학생 기록 도구">
+    <label for="global-student-select">학생 선택</label>
+    <select id="global-student-select" class="select" ${activeStudent ? "" : "disabled"}>${studentOptions || '<option value="">등록된 학생 없음</option>'}</select>
+    <button class="button secondary student-tools-export" type="button" data-action="export-csv" aria-label="학생 데이터를 CSV로 내보내기" title="CSV 내보내기">${icon("download")}</button>
+    <input id="sidebar-transcript-input" class="file-hidden" type="file" accept="application/pdf" tabindex="-1" aria-label="성적증명서 PDF" />
+    <button class="button student-tools-upload" type="button" data-action="open-sidebar-transcript-upload" aria-label="성적증명서 PDF 업로드" title="성적증명서 PDF 업로드" ${state.transcriptUploadBusy ? "disabled" : ""}>
+      ${icon("upload")} <span>${state.transcriptUploadBusy ? "분석 중" : "성적증명서"}</span>
+    </button>
+  </div>`;
 }
 
 function renderGlobalSearchResults() {

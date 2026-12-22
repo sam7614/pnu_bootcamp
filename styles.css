@@ -188,7 +188,7 @@ button {
   flex: 0 0 auto;
 }
 
-.topbar-upload:disabled {
+.student-tools-upload:disabled {
   cursor: wait;
   opacity: 0.7;
 }
@@ -249,11 +249,59 @@ button {
 .page-title:focus { outline: none; }
 .page-heading p { margin: 10px 0 0; color: var(--muted); font-size: clamp(13px, 1.2vw, 17px); }
 
-.topbar-actions {
-  display: flex;
-  flex: 0 0 auto;
+.page-heading-copy {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.page-heading-tools {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+  justify-items: end;
+  gap: 10px;
+}
+
+.student-tools {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px auto;
   align-items: center;
-  gap: 7px;
+  gap: 6px 8px;
+  width: min(380px, 100%);
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  background: #fff7eb9e;
+}
+
+.student-tools label {
+  grid-column: 1 / -1;
+  margin-inline-start: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.student-tools .select,
+.student-tools .button {
+  width: 100%;
+  min-height: 42px;
+}
+
+.student-tools .select {
+  padding-inline: 10px 4px;
+  text-overflow: ellipsis;
+}
+
+.student-tools-export {
+  padding-inline: 0;
+}
+
+.student-tools-upload {
+  white-space: nowrap;
 }
 
 .topbar-search {
@@ -311,10 +359,6 @@ button {
 .search-clear-button:hover {
   background: #fff6e72b;
 }
-
-.topbar-actions .select { max-width: 205px; }
-.topbar .topbar-icon { width: 40px; padding: 0; }
-.topbar .topbar-upload { border-color: #2f2621; background: #2f2621; white-space: nowrap; }
 
 .select,
 .input,
@@ -4468,15 +4512,15 @@ button {
     border-radius: 23px;
   }
 
-  .topbar-actions {
-    justify-content: flex-end;
-    flex: 1;
-    min-width: 0;
-  }
+  .page-heading-copy { flex-basis: 100%; }
+  .page-heading-tools,
+  .student-tools { width: 100%; }
 
-  .topbar-actions .select { width: min(155px, 100%); min-height: 34px; padding: 0 4px; font-size: 11px; }
-  .topbar-actions .button { width: 34px; min-height: 34px; flex: 0 0 34px; padding: 0; }
-  .topbar-upload span { display: none; }
+  .student-tools .select,
+  .student-tools .button { font-size: 13px; }
+  .student-tools-upload { gap: 4px; padding-inline: 8px; }
+  .student-tools .icon { width: 16px; height: 16px; }
+
   .brand { gap: 6px; }
   .brand-mark { width: 32px; height: 32px; }
   .brand-title { font-size: 12px; }
@@ -4650,7 +4694,8 @@ button {
 }
 
 @media print {
-  .cloud-toolbar { display: none !important; }
+  .cloud-toolbar,
+  .student-tools { display: none !important; }
   .app-shell[data-page="recommend"] .navigation,
   .app-shell[data-page="recommend"] .topbar,
   .app-shell[data-page="recommend"] #global-search-results-slot,
