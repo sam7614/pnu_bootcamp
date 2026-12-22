@@ -919,7 +919,7 @@ button {
   font-size: 13px;
 }
 
-.operations-table tbody tr:hover {
+.operations-stage-row:hover > :not(.operations-track-name, .operations-not-applicable) {
   background: #fffaf5ad;
 }
 
@@ -941,21 +941,19 @@ button {
 }
 
 .operations-track-label {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 48px;
-  max-width: 228px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-inline-start: 4px solid var(--track-color);
-  border-radius: 11px;
-  background: var(--surface);
-  background: linear-gradient(110deg, color-mix(in srgb, var(--track-color) 13%, var(--surface)), var(--surface));
+  display: grid;
+  gap: 4px;
   color: var(--text);
+  color: color-mix(in srgb, var(--track-color) 40%, var(--text));
   font-size: clamp(18px, 1.55vw, 23px);
   font-weight: 800;
   line-height: 1.2;
+}
+
+.operations-track-english {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: normal;
 }
 
 .operations-stage-row > th[scope="row"] {
@@ -4205,14 +4203,11 @@ button {
   .operations-mobile-not-applicable { display: table-cell; }
 
   .operations-table .operations-mobile-track-name {
-    padding: 9px 0 2px;
+    padding: 12px 7px 2px;
     border-bottom: 0;
   }
 
   .operations-track-label {
-    min-height: 39px;
-    max-width: none;
-    padding-block: 7px;
     font-size: 17px;
   }
 

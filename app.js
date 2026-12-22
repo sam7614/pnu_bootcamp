@@ -2,6 +2,7 @@ const TRACKS = [
   {
     id: "cloud",
     name: "클라우드 AI",
+    englishName: "Cloud AI",
     group: "코어AI트랙",
     target: "정보컴퓨터공학",
     color: "#d9236a",
@@ -11,6 +12,7 @@ const TRACKS = [
   {
     id: "physical",
     name: "피지컬 AI",
+    englishName: "Physical AI",
     group: "코어AI트랙",
     target: "정보컴퓨터공학",
     color: "#e43d4f",
@@ -20,6 +22,7 @@ const TRACKS = [
   {
     id: "generative",
     name: "생성형 AI",
+    englishName: "Generative AI",
     group: "코어AI트랙",
     target: "인공지능전공",
     color: "#2aa84a",
@@ -29,6 +32,7 @@ const TRACKS = [
   {
     id: "xr",
     name: "XR공간컴퓨팅",
+    englishName: "XR Spatial Computing",
     group: "코어AI트랙",
     target: "인공지능전공",
     color: "#14a6a6",
@@ -38,6 +42,7 @@ const TRACKS = [
   {
     id: "security",
     name: "AI융합보안",
+    englishName: "AI-Integrated Security",
     group: "코어AI트랙",
     target: "인공지능전공",
     color: "#22aeea",
@@ -47,6 +52,7 @@ const TRACKS = [
   {
     id: "industry",
     name: "산업 AI",
+    englishName: "Industrial AI",
     group: "산업AI 트랙",
     target: "산업공학",
     color: "#2e3192",
@@ -56,6 +62,7 @@ const TRACKS = [
   {
     id: "fusion",
     name: "융합 AI",
+    englishName: "AI Convergence",
     group: "융합AI 트랙",
     target: "전공무관",
     color: "#6b4aa0",
@@ -1546,7 +1553,10 @@ function renderOperationsTrackTable(rows) {
       <thead><tr><th class="operations-track-heading">트랙</th><th>단계</th><th class="operations-cell-secondary">대상</th><th>이수</th><th>이수중</th><th class="operations-cell-secondary">미착수</th><th class="operations-cell-rate">평균 진행률</th></tr></thead>
       ${TRACKS.map((track) => {
         const members = rows.filter((student) => student.targetTrack === track.id);
-        const trackLabel = `<span class="operations-track-label">${h(track.name)}</span>`;
+        const trackLabel = `<span class="operations-track-label">
+          <span>${h(track.name)}</span>
+          <span class="operations-track-english" lang="en">${h(track.englishName)}</span>
+        </span>`;
         const stageRows = STAGES.map((stage, index) => {
           const ownModules = trackStageOwnModules(track.id, stage);
           const trackCell = index === 0 ? `<th scope="rowgroup" rowspan="${STAGES.length}" class="operations-track-name">${trackLabel}</th>` : "";
