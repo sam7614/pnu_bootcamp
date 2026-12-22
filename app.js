@@ -920,14 +920,15 @@ function render() {
       ${renderTopbar()}
       ${renderNavigation("rail", "빠른 메뉴")}
       <main class="main" aria-labelledby="page-title">
-        <div class="page-heading">
+        <div class="page-heading${cloud ? " has-cloud-workspaces" : ""}">
           <div class="page-heading-copy">
             <h1 class="page-title" id="page-title" tabindex="-1">${page.title}</h1>
             <p>${page.description}</p>
+            ${renderCloudWorkspaces()}
           </div>
           <div class="page-heading-tools">
-            ${renderStudentTools()}
             ${state.view === "dashboard" ? renderDashboardFilters() : ""}
+            ${renderStudentTools()}
           </div>
         </div>
         ${renderCloudToolbar(document.getElementById("cloud-toolbar")?.open)}
@@ -979,7 +980,7 @@ function renderCloudGate() {
   </main>`;
 }
 
-function renderCloudToolbar(expanded) {
+function renderCloudWorkspaces() {
   if (!cloud) return "";
   const demo = cloud.workspace === "demo";
   return `<div class="cloud-workspaces" role="group" aria-label="학생 기록 공간">
@@ -987,8 +988,13 @@ function renderCloudToolbar(expanded) {
     <button type="button" class="button ${demo ? "" : "secondary"}" data-action="cloud-workspace" data-workspace="demo" aria-pressed="${demo}">가상 학생</button>
     ${demo ? `<span class="cloud-demo-label">가상 데이터 · ${state.students.length}명</span>` : ""}
     ${!demo && !state.students.length ? '<span class="row-meta">가상 기록은 가상 학생에서 볼 수 있습니다.</span>' : ""}
-  </div>
-  <details id="cloud-toolbar" class="panel operations-details cloud-toolbar" ${expanded || !state.students.length ? "open" : ""}>
+  </div>`;
+}
+
+function renderCloudToolbar(expanded) {
+  if (!cloud) return "";
+  const demo = cloud.workspace === "demo";
+  return `<details id="cloud-toolbar" class="panel operations-details cloud-toolbar" ${expanded || !state.students.length ? "open" : ""}>
     <summary>공유 데이터 관리 <span id="cloud-save-status" class="row-meta" role="status">${h(cloud.message || "Supabase 연결됨")}</span></summary>
     <div class="panel-body filter-group">
       <button type="button" class="button secondary" data-action="cloud-save">다시 저장</button>

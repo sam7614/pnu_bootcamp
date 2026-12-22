@@ -231,6 +231,8 @@ button {
   margin-bottom: 28px;
 }
 
+.page-heading.has-cloud-workspaces { margin-bottom: 12px; }
+
 .page-kicker {
   margin: 0 0 4px;
   color: var(--muted);
@@ -1940,7 +1942,7 @@ button {
 .cloud-gate .page-title { font-size: clamp(25px, 5vw, 42px); }
 .cloud-sign-in { display: grid; gap: 9px; margin-top: 18px; }
 .cloud-sign-in label { font-size: 14px; font-weight: 700; }
-.cloud-workspaces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.cloud-workspaces { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
 .cloud-workspaces .button { width: auto; }
 .cloud-demo-label { padding: 4px 10px; border-radius: 99px; background: #f8e3ce; color: #7d3b22; font-size: 13px; font-weight: 700; }
 .cloud-toolbar { margin: 0 0 14px; }
