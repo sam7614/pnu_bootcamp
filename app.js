@@ -939,8 +939,8 @@ function renderCloudGate() {
         <p class="row-meta">첫 로그인이라면 교수자 계정 활성화 메일에서 비밀번호를 설정하세요.</p>
       </form>` : ""}
       ${cloud.phase === "activate" ? `<form id="cloud-activate" class="cloud-sign-in">
-        <label for="cloud-new-password">새 비밀번호 (12자 이상)</label>
-        <input id="cloud-new-password" class="input" name="password" type="password" autocomplete="new-password" minlength="12" required />
+        <label for="cloud-new-password">새 비밀번호 (8자 이상)</label>
+        <input id="cloud-new-password" class="input" name="password" type="password" autocomplete="new-password" minlength="8" required />
         <button type="submit" class="button">비밀번호 설정 및 로그인</button>
       </form>` : ""}
       ${cloud.phase === "denied" ? '<button type="button" class="button secondary" data-action="cloud-sign-out">다른 계정으로 로그인</button>' : ""}
