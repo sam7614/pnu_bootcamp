@@ -695,7 +695,13 @@ function clearCloudStudents() {
   });
 }
 
-async function loadCloudWorkspace(workspace = cloud.workspace) {
+function workspaceFromUrl() {
+  const workspace = new URLSearchParams(location.search).get("workspace");
+  return workspace === "real" || workspace === "demo" ? workspace : null;
+}
+
+async function loadCloudWorkspace(requestedWorkspace = workspaceFromUrl()) {
+  const workspace = requestedWorkspace || "real";
   const version = ++cloud.loadVersion;
   cloud.workspace = workspace;
   cloud.phase = "loading";
@@ -712,8 +718,16 @@ async function loadCloudWorkspace(workspace = cloud.workspace) {
     } else if (!allowed) {
       cloud.phase = "denied";
     } else {
-      const rows = await BootcampDatabase.loadStudents(workspace);
+      let rows = await BootcampDatabase.loadStudents(workspace);
       if (version !== cloud.loadVersion) return;
+      if (!requestedWorkspace && !rows.length) {
+        const demoRows = await BootcampDatabase.loadStudents("demo");
+        if (version !== cloud.loadVersion) return;
+        if (demoRows.length) {
+          cloud.workspace = "demo";
+          rows = demoRows;
+        }
+      }
       state.students = cloneStudentList(rows.map((row) => row.record));
       cloud.confirmed = new Map(rows.map((row, index) => [row.id, {
         revision: row.revision,
@@ -956,7 +970,8 @@ function renderCloudToolbar(expanded) {
   return `<div class="cloud-workspaces" role="group" aria-label="학생 기록 공간">
     <button type="button" class="button ${demo ? "secondary" : ""}" data-action="cloud-workspace" data-workspace="real" aria-pressed="${!demo}">실제 학생</button>
     <button type="button" class="button ${demo ? "" : "secondary"}" data-action="cloud-workspace" data-workspace="demo" aria-pressed="${demo}">가상 학생</button>
-    ${demo ? '<span class="cloud-demo-label">가상 데이터</span>' : ""}
+    ${demo ? `<span class="cloud-demo-label">가상 데이터 · ${state.students.length}명</span>` : ""}
+    ${!demo && !state.students.length ? '<span class="row-meta">가상 기록은 가상 학생에서 볼 수 있습니다.</span>' : ""}
   </div>
   <details id="cloud-toolbar" class="panel operations-details cloud-toolbar" ${expanded || !state.students.length ? "open" : ""}>
     <summary>공유 데이터 관리 <span id="cloud-save-status" class="row-meta" role="status">${h(cloud.message || "Supabase 연결됨")}</span></summary>
@@ -5080,6 +5095,9 @@ function handleAction(target) {
     if (cloud.dirty || cloud.saving || cloud.deleting || state.transcriptUploadBusy) {
       setCloudMessage("진행 중인 변경을 마친 뒤 기록 공간을 전환하세요.");
     } else {
+      const url = new URL(location.href);
+      url.searchParams.set("workspace", workspace);
+      history.replaceState(history.state, "", url);
       void loadCloudWorkspace(workspace);
     }
     return;
@@ -5091,7 +5109,7 @@ function handleAction(target) {
   if (cloud && action === "cloud-reload") {
     if (cloud.saving || cloud.deleting || state.transcriptUploadBusy) return;
     if (!cloud.dirty || window.confirm("저장되지 않은 수정 내용을 닫고 서버 기록을 다시 불러올까요?")) {
-      void loadCloudWorkspace();
+      void loadCloudWorkspace(cloud.phase === "ready" ? cloud.workspace : undefined);
     }
     return;
   }
