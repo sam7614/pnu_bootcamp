@@ -168,7 +168,7 @@ const IMMERSIVE_STAGES = ["중급형", "고급형"];
 const PBL_APPLICATION_STATUSES = ["신청", "선발", "참여중", "수료", "취소"];
 const DASHBOARD_PAGE_SIZE = 10;
 const TRANSCRIPT_ANALYSIS_LIMIT = 5;
-const PDFJS_WORKER_SRC = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const PDFJS_WORKER_SRC = "./assets/vendor/pdfjs-3.11.174.worker.min.js";
 const TRANSCRIPT_MODULE_ALIASES = {
   "m-aiot-platform": ["지능형 IoT 플랫폼", "지능형IoT플랫폼", "AIoT 플랫폼"],
   "m-ai-sprint": ["AI 스프린트 NAVER CONNECT", "AI스프린트", "NAVER CONNECT"],
@@ -355,10 +355,20 @@ const DASHBOARD_STAGE_OPTIONS = [
   { id: "advanced", label: "고급과정", stage: "고급" }
 ];
 
+const cloud = typeof BootcampDatabase !== "undefined" && BootcampDatabase ? {
+  phase: "loading",
+  activationToken: BootcampDatabase.readActivationToken(),
+  message: "",
+  confirmed: new Map(),
+  saving: false,
+  dirty: false,
+  loadVersion: 0
+} : null;
+
 const state = {
   view: "dashboard",
   selectedStudentId: "s-001",
-  students: loadStudents(),
+  students: cloud ? [] : loadStudents(),
   globalSearch: "",
   studentSearch: "",
   studentStatus: "all",
@@ -652,7 +662,125 @@ function loadStudents() {
 }
 
 function persist() {
+  if (cloud) {
+    if (cloud.phase === "ready") void saveCloudStudents();
+    return;
+  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.students));
+}
+
+function localBackupStudents() {
+  if (!localStorage.getItem(STORAGE_KEY)) return [];
+  const samples = new Map(cloneStudentList(SAMPLE_STUDENTS).map((item) => [item.id, JSON.stringify(item)]));
+  return loadStudents().filter((item) => samples.get(item.id) !== JSON.stringify(item));
+}
+
+function setCloudMessage(message) {
+  cloud.message = message;
+  const status = document.getElementById("cloud-save-status");
+  if (status) status.textContent = message;
+}
+
+async function loadCloudWorkspace() {
+  const version = ++cloud.loadVersion;
+  cloud.phase = "loading";
+  cloud.message = "";
+  cloud.dirty = false;
+  state.students = [];
+  render();
+  try {
+    const session = await BootcampDatabase.session();
+    const allowed = session && await BootcampDatabase.canAccess();
+    if (version !== cloud.loadVersion) return;
+    if (!session) {
+      cloud.phase = "sign-in";
+    } else if (!allowed) {
+      cloud.phase = "denied";
+    } else {
+      const rows = await BootcampDatabase.loadStudents();
+      if (version !== cloud.loadVersion) return;
+      state.students = cloneStudentList(rows.map((row) => row.record));
+      cloud.confirmed = new Map(rows.map((row, index) => [row.id, {
+        revision: row.revision,
+        record: JSON.stringify(state.students[index])
+      }]));
+      const selected = selectedStudent();
+      state.selectedStudentId = selected?.id || "";
+      state.dashboardReportStudentId = null;
+      cloud.phase = "ready";
+    }
+  } catch {
+    if (version !== cloud.loadVersion) return;
+    cloud.phase = "unavailable";
+  }
+  render();
+}
+
+async function saveCloudStudents() {
+  cloud.dirty = true;
+  if (cloud.saving) return false;
+  cloud.saving = true;
+  setCloudMessage("Supabase에 저장 중…");
+  try {
+    while (cloud.dirty) {
+      cloud.dirty = false;
+      const pending = state.students.map((student) => {
+        const previous = cloud.confirmed.get(student.id);
+        const record = JSON.stringify(student);
+        return { id: student.id, record, previous };
+      }).filter(({ previous, record }) => previous?.record !== record);
+      if (!pending.length) break;
+
+      const saved = await BootcampDatabase.saveStudents(pending.map(({ id, record, previous }) => ({
+        id, record: JSON.parse(record), expected_revision: previous?.revision || 0
+      })));
+      if (cloud.phase !== "ready") return false;
+      const versions = new Map(saved.map((item) => [item.student_id, item.student_revision]));
+      for (const { id, record } of pending) {
+        cloud.confirmed.set(id, { record, revision: versions.get(id) });
+      }
+    }
+    setCloudMessage("Supabase에 저장되었습니다.");
+    return true;
+  } catch (error) {
+    if (cloud.phase !== "ready") return false;
+    cloud.dirty = true;
+    setCloudMessage(error.message === "PNU_BOOTCAMP_STUDENT_CONFLICT" ?
+      "다른 창에서 같은 학생을 먼저 수정했습니다. 변경분을 백업하고 서버 기록을 다시 불러오세요." :
+      "Supabase에 저장하지 못했습니다. 연결을 확인하고 다시 저장하세요.");
+    return false;
+  } finally {
+    cloud.saving = false;
+  }
+}
+
+function downloadStudentBackup(students) {
+  const backup = JSON.stringify({ format: "pnu-bootcamp-students", version: 1, students }, null, 2);
+  StudentReport.download(new Blob([backup], { type: "application/json" }), `부트캠프_학생_기록_${todayValue()}.json`);
+}
+
+async function importCloudStudents(students) {
+  const currentIds = new Set(state.students.map(({ id }) => id));
+  const numbers = new Set(state.students.map(({ studentNumber }) => studentNumber).filter(Boolean));
+  const added = [];
+  for (const item of cloneStudentList(students)) {
+    if (currentIds.has(item.id) || (item.studentNumber && numbers.has(item.studentNumber))) continue;
+    currentIds.add(item.id);
+    if (item.studentNumber) numbers.add(item.studentNumber);
+    added.push(item);
+  }
+  if (!added.length) {
+    setCloudMessage("새로 가져올 학생 기록이 없습니다.");
+    return;
+  }
+  if (cloud.saving || cloud.dirty) {
+    setCloudMessage("현재 변경사항을 저장한 뒤 가져오세요.");
+    return;
+  }
+  state.students = [...added, ...state.students];
+  state.selectedStudentId ||= added[0].id;
+  render();
+  if (await saveCloudStudents()) setCloudMessage(`${added.length}명의 기록을 추가했습니다. 기존 기록은 유지했습니다.`);
 }
 
 function byId(list, id) {
@@ -712,6 +840,10 @@ const PAGES = {
 
 function render() {
   const app = document.getElementById("app");
+  if (cloud && cloud.phase !== "ready") {
+    app.innerHTML = renderCloudGate();
+    return;
+  }
   const page = PAGES[state.view];
   const studentListScroll = document.getElementById("student-table-body")?.scrollTop;
   if (document.body) document.body.classList.toggle("modal-open", Boolean(state.courseModal || state.infoModal || state.transcriptReview));
@@ -727,8 +859,9 @@ function render() {
           </div>
           ${state.view === "dashboard" ? renderDashboardFilters() : ""}
         </div>
+        ${renderCloudToolbar(document.getElementById("cloud-toolbar")?.open)}
         <div id="global-search-results-slot">${renderGlobalSearchResults()}</div>
-        ${renderView()}
+        ${state.students.length ? renderView() : renderStudentRegistration()}
       </main>
       ${renderNavigation("dock", "주요 메뉴")}
     </div>
@@ -738,6 +871,55 @@ function render() {
   `;
   const studentList = document.getElementById("student-table-body");
   if (studentList && studentListScroll) studentList.scrollTop = studentListScroll;
+}
+
+function renderCloudGate() {
+  const messages = {
+    loading: "Supabase 연결을 확인하고 있습니다.",
+    "sign-in": "접근 권한이 있는 교수자 계정으로 로그인하세요.",
+    activate: "초대받은 교수자 계정에 사용할 비밀번호를 설정하세요.",
+    denied: "이 계정에는 학생 기록 접근 권한이 없습니다.",
+    unavailable: "Supabase에 연결할 수 없습니다. 연결 상태를 확인한 뒤 다시 시도하세요."
+  };
+  return `<main class="main cloud-gate">
+    <section class="panel panel-body">
+      <p class="page-kicker">부산대학교 AI 부트캠프</p>
+      <h1 class="page-title">학생 기록 관리</h1>
+      <p>${messages[cloud.phase]}</p>
+      ${cloud.phase === "sign-in" ? `<form id="cloud-sign-in" class="cloud-sign-in">
+        <label for="cloud-email">교수자 이메일</label>
+        <input id="cloud-email" class="input" name="email" type="email" autocomplete="username" required />
+        <label for="cloud-password">비밀번호</label>
+        <input id="cloud-password" class="input" name="password" type="password" autocomplete="current-password" required />
+        <button type="submit" class="button">로그인</button>
+      </form>` : ""}
+      ${cloud.phase === "activate" ? `<form id="cloud-activate" class="cloud-sign-in">
+        <label for="cloud-new-password">새 비밀번호 (12자 이상)</label>
+        <input id="cloud-new-password" class="input" name="password" type="password" autocomplete="new-password" minlength="12" required />
+        <button type="submit" class="button">비밀번호 설정 및 로그인</button>
+      </form>` : ""}
+      ${cloud.phase === "denied" ? '<button type="button" class="button secondary" data-action="cloud-sign-out">다른 계정으로 로그인</button>' : ""}
+      ${cloud.phase === "unavailable" ? '<button type="button" class="button secondary" data-action="cloud-reload">다시 연결</button>' : ""}
+      <p id="cloud-save-status" class="row-meta" role="status">${h(cloud.message)}</p>
+    </section>
+  </main>`;
+}
+
+function renderCloudToolbar(expanded) {
+  if (!cloud) return "";
+  return `<details id="cloud-toolbar" class="panel operations-details cloud-toolbar" ${expanded || !state.students.length ? "open" : ""}>
+    <summary>공유 데이터 관리 <span id="cloud-save-status" class="row-meta" role="status">${h(cloud.message || "Supabase 연결됨")}</span></summary>
+    <div class="panel-body filter-group">
+      <button type="button" class="button secondary" data-action="cloud-save">다시 저장</button>
+      <button type="button" class="button secondary" data-action="cloud-reload">서버 기록 다시 불러오기</button>
+      <button type="button" class="button secondary" data-action="cloud-import-local">이 브라우저 기록 가져오기</button>
+      <button type="button" class="button secondary" data-action="cloud-import-file">백업 파일 가져오기</button>
+      <input type="file" id="cloud-backup-file" accept=".json,application/json" hidden />
+      <button type="button" class="button secondary" data-action="student-json-backup">현재 기록 백업</button>
+      <button type="button" class="button secondary" data-action="cloud-sign-out">로그아웃</button>
+    </div>
+    <p class="row-meta cloud-toolbar-note">가져오기는 새 학생만 추가하며, 서버에 있는 기록은 덮어쓰지 않습니다.</p>
+  </details>`;
 }
 
 function renderNavigation(layout, label) {
@@ -3038,7 +3220,8 @@ function renderStudents() {
           </select>
         </div>
         <div class="filter-group">
-          <button class="button secondary" data-action="reset-demo" title="데모 데이터로 초기화">${icon("reset")}초기화</button>
+          ${cloud ? "" : `<button class="button secondary" data-action="student-json-backup">${icon("download")}기록 백업</button>
+          <button class="button secondary" data-action="reset-demo" title="데모 데이터로 초기화">${icon("reset")}초기화</button>`}
           <button class="button" data-action="mark-counseling">${icon("check")}상담완료</button>
         </div>
       </div>
@@ -3092,7 +3275,7 @@ function renderStudents() {
             <section class="counseling-box transcript-upload-box">
               <div>
                 <h4 class="section-title">성적증명서 PDF 업로드</h4>
-                <p class="panel-subtitle">PDF에서 이수 교과목을 추출해 부트캠프 트랙 교과와 자동 매핑하고 브라우저 DB에 저장합니다.</p>
+                <p class="panel-subtitle">PDF에서 이수 교과목을 추출해 부트캠프 트랙 교과와 매핑합니다. 확인 후 ${cloud ? "Supabase" : "이 브라우저"}에 저장합니다.</p>
               </div>
               <form id="transcript-upload-form" class="transcript-upload-form">
                 <input class="input wide" type="file" name="transcriptPdf" accept="application/pdf" aria-label="성적증명서 PDF" required />
@@ -3115,7 +3298,13 @@ function renderStudents() {
           </div>
         </section>
       </div>
-      <section class="panel">
+      ${renderStudentRegistration()}
+    </section>
+  `;
+}
+
+function renderStudentRegistration() {
+  return `<section class="panel">
         <div class="panel-header">
           <div>
             <h3 class="panel-title">신규 학생 등록</h3>
@@ -3138,9 +3327,7 @@ function renderStudents() {
             <button class="button wide" type="submit">${icon("plus")}학생 추가</button>
           </form>
         </div>
-      </section>
-    </section>
-  `;
+      </section>`;
 }
 
 function renderCounselingHistory(student) {
@@ -3385,7 +3572,7 @@ async function extractPdfText(file) {
   }
   pdfjs.GlobalWorkerOptions.workerSrc = pdfjs.GlobalWorkerOptions.workerSrc || PDFJS_WORKER_SRC;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const pdf = await pdfjs.getDocument({ data: bytes }).promise;
+  const pdf = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
   const pageTexts = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
@@ -3995,7 +4182,7 @@ function renderImmersiveManagement() {
         </tr>${state.pblEditingId === application.id ? renderPblEditRow(application) : ""}`).join("") || `<tr><td colspan="6"><div class="empty">조건에 맞는 신청 이력이 없습니다.</div></td></tr>`}</tbody></table></div>
         ${renderNumberPagination("pbl-page", page, pageCount, matches.length, "몰입형 신청 목록 페이지")}
       </div></section>
-    <p class="immersive-storage-note">신청·수료 정보는 현재 이 브라우저에 저장됩니다. 다른 기기 또는 담당자와 자동으로 공유되지 않습니다.</p>
+    <p class="immersive-storage-note">${cloud ? "신청·수료 정보는 Supabase에 저장되어 승인된 교수자가 공유합니다." : "신청·수료 정보는 현재 이 브라우저에 저장됩니다."}</p>
   </section>`;
 }
 
@@ -4605,7 +4792,7 @@ function renderRecommend() {
     <section class="panel advisor-handout">
       <div class="panel-header"><h2 class="panel-title">교수자 안내</h2><button type="button" class="button secondary" data-action="copy-student-recommendation">${icon("copy")} 문구 복사</button></div>
       <div class="panel-body">
-        <p id="advisor-guidance-help" class="panel-subtitle">${typeof student.advisorGuidance === "string" ? "수정한 문구는 학생별로 이 브라우저에 저장되며 PDF와 메일에 반영됩니다." : "참고 초안입니다. 학생에게 전달할 내용을 직접 수정하세요."}</p>
+        <p id="advisor-guidance-help" class="panel-subtitle">${typeof student.advisorGuidance === "string" ? advisorGuidanceStorageLabel() : "참고 초안입니다. 학생에게 전달할 내용을 직접 수정하세요."}</p>
         <textarea id="student-recommendation-message" class="textarea advisor-guidance" rows="4" aria-label="학생에게 전달할 교수자 안내" aria-describedby="advisor-guidance-help" placeholder="학생에게 전달할 내용을 입력하세요.">
 ${h(guidance)}</textarea>
         <p id="advisor-guidance-print" class="advisor-guidance-print">${h(guidance)}</p>
@@ -4729,12 +4916,16 @@ function saveStudentAdvisorGuidance(value) {
   const help = document.getElementById("advisor-guidance-help");
   try {
     persist();
-    const savedHelp = "수정한 문구는 학생별로 이 브라우저에 저장되며 PDF와 메일에 반영됩니다.";
+    const savedHelp = advisorGuidanceStorageLabel();
     if (help.textContent !== savedHelp) help.textContent = savedHelp;
     if (status.textContent) status.textContent = "";
   } catch {
     status.textContent = "브라우저에 저장하지 못했습니다. 현재 화면에서 문구 복사와 PDF 다운로드는 사용할 수 있습니다.";
   }
+}
+
+function advisorGuidanceStorageLabel() {
+  return `수정한 문구는 학생별로 ${cloud ? "공유 데이터베이스" : "이 브라우저"}에 저장되며 PDF와 메일에 반영됩니다.`;
 }
 
 function studentReportData(student) {
@@ -4821,6 +5012,40 @@ async function deliverStudentReport(form, method) {
 
 function handleAction(target) {
   const action = target.dataset.action;
+  if (action === "student-json-backup") {
+    const students = cloud ? state.students : localBackupStudents();
+    if (students.length) downloadStudentBackup(students);
+    else window.alert("백업할 사용자 기록이 없습니다.");
+    return;
+  }
+  if (cloud && action === "cloud-save") {
+    void saveCloudStudents();
+    return;
+  }
+  if (cloud && action === "cloud-reload") {
+    if (cloud.saving) return;
+    if (!cloud.dirty || window.confirm("저장되지 않은 수정 내용을 닫고 서버 기록을 다시 불러올까요?")) {
+      void loadCloudWorkspace();
+    }
+    return;
+  }
+  if (cloud && action === "cloud-sign-out") {
+    if (cloud.dirty || cloud.saving) {
+      setCloudMessage("변경사항을 저장한 뒤 로그아웃하세요.");
+    } else {
+      void BootcampDatabase.signOut().catch(() => setCloudMessage("로그아웃하지 못했습니다. 다시 시도하세요."));
+    }
+    return;
+  }
+  if (cloud && action === "cloud-import-local") {
+    void Promise.resolve().then(localBackupStudents).then(importCloudStudents)
+      .catch(() => setCloudMessage("이 브라우저의 이전 기록을 읽지 못했습니다."));
+    return;
+  }
+  if (cloud && action === "cloud-import-file") {
+    document.getElementById("cloud-backup-file")?.click();
+    return;
+  }
   if (action === "pbl-stage") {
     state.pblStage = target.dataset.stage;
     if (state.pblProgram !== "all" && state.pblStage !== "all" && byId(MODULES, state.pblProgram)?.stage !== state.pblStage) state.pblProgram = "all";
@@ -5220,6 +5445,7 @@ function handleAction(target) {
   }
 
   if (action === "reset-demo") {
+    if (cloud) return;
     state.students = cloneStudentList(SAMPLE_STUDENTS);
     state.selectedStudentId = state.students[0].id;
     persist();
@@ -5286,7 +5512,24 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-document.addEventListener("change", (event) => {
+document.addEventListener("change", async (event) => {
+  if (cloud && event.target.id === "cloud-backup-file") {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const backup = JSON.parse(await file.text());
+      if (backup.format !== "pnu-bootcamp-students" || backup.version !== 1 || !Array.isArray(backup.students) ||
+        backup.students.some((item) => !item || typeof item.id !== "string" || !item.id ||
+          typeof item.name !== "string" || !item.name.trim() || !Array.isArray(item.completedModules))) {
+        throw new Error("부트캠프 웹앱에서 내려받은 학생 기록 JSON 파일을 선택하세요.");
+      }
+      await importCloudStudents(backup.students);
+    } catch (error) {
+      setCloudMessage(error instanceof SyntaxError ? "학생 기록 JSON 파일을 읽지 못했습니다." : error.message);
+    }
+    return;
+  }
   if (event.target.dataset.action === "toggle-module") {
     handleAction(event.target);
   }
@@ -5337,7 +5580,7 @@ document.addEventListener("change", (event) => {
 
   if (event.target.id === "sidebar-transcript-input") {
     const file = event.target.files?.[0];
-    if (file) handleTranscriptFileUpload(file, selectedStudent().id, { openStudentDetail: true });
+    if (file) handleTranscriptFileUpload(file, selectedStudent()?.id, { openStudentDetail: true });
     event.target.value = "";
     return;
   }
@@ -5496,6 +5739,35 @@ document.addEventListener("input", (event) => {
 });
 
 document.addEventListener("submit", async (event) => {
+  if (cloud && ["cloud-sign-in", "cloud-activate"].includes(event.target.id)) {
+    event.preventDefault();
+    const form = event.target;
+    const button = form.querySelector("button");
+    if (button.disabled) return;
+    button.disabled = true;
+    const data = new FormData(form);
+    const activating = form.id === "cloud-activate";
+    setCloudMessage("");
+    try {
+      if (activating) {
+        await BootcampDatabase.activate(cloud.activationToken, data.get("password"));
+        cloud.activationToken = null;
+      } else {
+        await BootcampDatabase.signIn(data.get("email").trim(), data.get("password"));
+      }
+      await loadCloudWorkspace();
+    } catch (error) {
+      if (activating && error.code === "weak_password") {
+        setCloudMessage("다른 비밀번호를 입력하세요.");
+      } else {
+        setCloudMessage(activating ? "계정을 활성화하지 못했습니다. 초대 링크가 만료되었는지 확인하세요." :
+          "로그인하지 못했습니다. 이메일과 비밀번호를 확인하세요.");
+      }
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
   if (event.target.id === "student-report-email-form") {
     event.preventDefault();
     await deliverStudentReport(event.target, event.submitter?.value || "draft");
@@ -5536,7 +5808,7 @@ document.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = new FormData(event.target);
   const newStudent = student(
-    `s-${Date.now()}`,
+    cloud ? `s-${crypto.randomUUID()}` : `s-${Date.now()}`,
     form.get("name"),
     form.get("major"),
     Number(form.get("grade")),
@@ -5553,4 +5825,45 @@ document.addEventListener("submit", async (event) => {
   render();
 });
 
-render();
+if (cloud) {
+  BootcampDatabase.onSignOut(() => {
+    cloud.loadVersion++;
+    state.students = [];
+    state.selectedStudentId = "";
+    state.courseModal = null;
+    state.infoModal = null;
+    state.transcriptReview = null;
+    state.globalSearch = "";
+    cloud.confirmed.clear();
+    cloud.dirty = false;
+    cloud.phase = "sign-in";
+    setCloudMessage("");
+    render();
+  });
+  window.addEventListener("beforeunload", (event) => {
+    if (!cloud.saving && !cloud.dirty) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+  window.addEventListener("hashchange", () => {
+    const token = BootcampDatabase.readActivationToken();
+    if (!token) return;
+    if (cloud.saving || cloud.dirty) {
+      setCloudMessage("현재 수정 내용을 저장한 뒤 초대 링크를 새 탭에서 열어 주세요.");
+      return;
+    }
+    cloud.loadVersion++;
+    cloud.activationToken = token;
+    cloud.phase = "activate";
+    cloud.message = "";
+    render();
+  });
+  if (cloud.activationToken) {
+    cloud.phase = "activate";
+    render();
+  } else {
+    void loadCloudWorkspace();
+  }
+} else {
+  render();
+}

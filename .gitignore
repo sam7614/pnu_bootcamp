@@ -1,6 +1,7 @@
 .agents/
 .codex/
 .vercel/
+supabase/.temp/
 tmp/
 node_modules/
 dist/

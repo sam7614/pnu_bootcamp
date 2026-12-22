@@ -31,7 +31,18 @@ Gmail 직접 발송을 사용하려면 Google Cloud 프로젝트에서 Gmail API
 
 ## 데이터 저장
 
-학생 데이터, 수강이력, 상담이력은 브라우저 `localStorage`에 저장됩니다. 수강이력에는 이수 연도와 학기 정보가 함께 저장됩니다. 음성파일은 브라우저 보안상 파일명/형식/크기 메타데이터만 저장하고, 상담 요약은 입력한 전사문 또는 상담 내용으로 생성합니다. 관리자 화면의 `초기화` 버튼을 누르면 100명 데모 데이터로 되돌릴 수 있습니다.
+Supabase 설정이 없으면 학생 데이터는 브라우저 `localStorage`에 저장됩니다. 이 모드의 **학생관리 → 기록 백업**은 브라우저에서 추가하거나 수정한 학생 기록을 JSON 파일로 저장합니다. **초기화**를 누르면 데모 데이터로 돌아갑니다.
+
+Supabase 연결 시 승인된 교수자는 학생 정보, 수강·이수 기록, 상담 이력, 성적증명서 분석 결과, 교수자 안내를 공유합니다. PDF·음성 원본 파일은 데이터베이스에 업로드되지 않습니다. **공유 데이터 관리**에서 같은 주소에 남은 브라우저 기록을 가져오거나 이전 주소에서 받은 JSON 백업을 가져올 수 있습니다. 가져오기는 동일 ID나 동일 학번의 서버 기록을 덮어쓰지 않습니다.
+
+### Supabase 연결 설정
+
+1. `supabase/migrations`의 부트캠프 마이그레이션을 대상 프로젝트에 적용합니다.
+2. SQL Editor에서 승인한 교수자만 등록합니다. `insert into pnu_bootcamp_private.faculty (email) values ('faculty@example.edu');`
+3. 신원이 확인된 교수자의 Auth 계정을 등록합니다. 관리자 측에서 Supabase Auth 초대 토큰을 발급하는 경우, 운영 앱의 `/#faculty-invite=<token_hash>` 일회용 링크를 본인에게만 전달하면 교수자가 직접 비밀번호를 설정합니다. 이후 이메일과 비밀번호로 로그인합니다. [Supabase 초대 링크 발급](https://supabase.com/docs/reference/javascript/auth-admin-generatelink)
+4. `index.html`의 `pnu-supabase-url`과 `pnu-supabase-publishable-key`에 프로젝트 주소와 공개 키를 설정한 뒤 HTTPS로 배포합니다.
+
+데모 데이터는 공유 데이터베이스 생성 시 자동으로 올리지 않습니다. 학생 기록은 이메일을 확인하고 허용 명단에 등록된 계정만 조회·추가·수정할 수 있습니다.
 
 ## 참고 구조
 

@@ -5,6 +5,7 @@ Bootcamp_Annual_Report
 attachments
 docs
 tests
+supabase
 *.pdf
 *.md
 server-*.log
