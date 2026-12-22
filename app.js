@@ -1332,7 +1332,7 @@ function renderDashboardTrackChart(rows) {
             return `
             <button class="chart-column" type="button" data-action="operations-track" data-track="${track.id}" data-stage="${h(stage)}" data-status="all" data-scroll-to-results${offered ? "" : " disabled"}
               aria-label="${h(track.name)} ${label}${offered ? ", 학생 보기" : ""}" title="${h(track.name)} · ${label}">
-              <span class="chart-stack" aria-hidden="true">
+              <span class="chart-stack" aria-hidden="true" style="--chart-column-index:${index}">
                 ${offered && stage ? `<span class="chart-pending" style="--bar-size:${(total - highlighted) / maximum * 100}%"></span>` : ""}
                 ${offered ? `<span class="chart-completed" style="--bar-size:${highlighted / maximum * 100}%"></span>` : "미개설"}
               </span>
@@ -5366,8 +5366,12 @@ function handleAction(target) {
     return;
   }
   if (action === "operations-focus") {
+    const previousMode = state.dashboardFocus || "all";
     state.dashboardFocus = state.dashboardFocus === target.dataset.focus ? null : target.dataset.focus;
     render();
+    if (previousMode !== (state.dashboardFocus || "all")) {
+      document.querySelector(".dashboard-chart")?.classList.add("is-animating");
+    }
     return;
   }
   if (action === "operations-track") {

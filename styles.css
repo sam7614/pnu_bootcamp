@@ -730,6 +730,19 @@ button {
 .chart-completed { background: var(--chart-color); }
 .chart-label { align-self: end; white-space: nowrap; font-size: clamp(9px, .83vw, 12px); }
 
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-chart.is-animating .chart-column:not(:disabled) .chart-stack {
+    transform-origin: center bottom;
+    animation: chart-bar-rise 550ms cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: calc(var(--chart-column-index) * 28ms);
+  }
+}
+
+@keyframes chart-bar-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
 .completion-heading {
   display: flex;
   align-items: end;
