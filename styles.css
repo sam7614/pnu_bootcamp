@@ -1804,13 +1804,11 @@ button {
 .advisor-chart-scale span:nth-child(2) { text-align: center; }
 .advisor-chart-scale span:last-child { text-align: right; }
 
-.advisor-grid,
 .advisor-activities {
   display: grid;
   gap: 14px;
 }
 
-.advisor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .advisor-activities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .advisor-activity {
   display: flex;
@@ -1835,6 +1833,8 @@ button {
 .advisor-activity h3 a { font-size: 15px; }
 .advisor-activity p { font-size: 13px; line-height: 1.55; }
 .advisor-activity .row-meta { margin-top: auto; }
+.advisor-internship > a { align-self: flex-start; }
+.internship-source-note { margin-top: 12px; }
 .advisor-handout .button { width: auto; flex-shrink: 0; }
 .advisor-guidance {
   display: grid;
@@ -4151,7 +4151,6 @@ button {
   }
   .advisor-overview .recommendation-score { width: 83px; padding: 6px; }
   .advisor-overview .advisor-next-module { grid-column: 1 / -1; }
-  .advisor-grid,
   .advisor-activities { grid-template-columns: minmax(0, 1fr); }
 
   .dashboard-overview { grid-template-columns: minmax(0, 1fr); }
@@ -4593,7 +4592,6 @@ button {
     break-inside: avoid;
   }
 
-  .advisor-grid,
   .advisor-activities { grid-template-columns: minmax(0, 1fr); }
   .advisor-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .advisor-track-chart { grid-column: 1 / -1; }

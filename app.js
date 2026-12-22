@@ -4376,10 +4376,53 @@ const EXTRACURRICULAR_PROGRAMS = [
   }
 ];
 
-const STUDENT_CAREER_SECTIONS = [
-  { title: "인턴 추천", introduction: "학교 참여기업 현장실습 · 공고 자료 대기 중", details: "기업·직무, 모집 인원, 실습 기간, 취업 연계 여부" },
-  { title: "취업처 추천", introduction: "전공·트랙과 관련된 채용처 · 공고 자료 대기 중", details: "기업·직무, 지원 자격, 채용 일정" }
-];
+const AICMS_INTERNSHIPS = "https://aicms.pusan.ac.kr/internships";
+const PNU_SEMESTER_INTERNSHIPS = "https://cse.pusan.ac.kr/bbs/cse/2055/1453008/artclView.do";
+
+// 후보 기업은 AICMS 참여 이력에서 확인하고, 모집 조건은 부산대 공개 공고에서 가져온다.
+const AICMS_INTERNSHIP_REFERENCES = {
+  cloud: {
+    company: "센디", role: "SaaS 플랫폼과 AI 에이전트 서비스 개발",
+    match: "클라우드 기반 서비스 개발과 운영 역량을 적용할 수 있는 과제입니다.",
+    quota: "3명", period: "2026.09.01 ~ 12.31", notice: PNU_SEMESTER_INTERNSHIPS
+  },
+  physical: {
+    company: "감바랩스", role: "엣지 AI 개발과 AI 모델 학습",
+    match: "온디바이스·임베디드 환경에 AI를 적용하는 학습 경로와 연결됩니다.",
+    quota: "5명", period: "2026.09.01 ~ 12.31", notice: PNU_SEMESTER_INTERNSHIPS
+  },
+  generative: {
+    company: "엠버트리", role: "AI 에이전트 설계와 사내 업무 자동화",
+    match: "생성형 AI로 업무 흐름을 설계하고 구현하는 실습입니다.",
+    quota: "1명", period: "2026.09.01 ~ 12.31", notice: PNU_SEMESTER_INTERNSHIPS
+  },
+  xr: {
+    company: "투핸즈인터랙티브", role: "게임 콘텐츠 기획과 사용자 경험 개선",
+    match: "게임 콘텐츠와 사용자 상호작용을 다루는 과제로 공간형 인터페이스 학습을 확장할 수 있습니다.",
+    quota: "3명 이내", period: "2026.08.03 ~ 08.28", notice: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1443124/artclView.do"
+  },
+  security: {
+    company: "소만사", role: "AI 보안 관제 지원 시스템 개발",
+    match: "보안 로그 분석과 이상 징후 탐지 결과를 다루는 직무입니다.",
+    quota: "1명", period: "2026.07.01 ~ 08.31", notice: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1442017/artclView.do"
+  },
+  industry: {
+    company: "부산케이블앤엔지니어링", role: "제조기업의 생성형 AI 업무 자동화",
+    match: "제조기업의 업무에 AI를 적용하는 과제로 산업 AI의 활용 범위를 넓힐 수 있습니다.",
+    quota: "2명", period: "2026.08.05 ~ 08.19", notice: "https://bce.pusan.ac.kr/bbs/bce/220/1448437/artclView.do"
+  },
+  fusion: {
+    company: "부산대학교병원 의학통계실", role: "의료 데이터 통계 분석과 연구 지원",
+    match: "데이터 분석 역량을 의료 분야 과제에 적용하는 실습입니다.",
+    quota: "8명 이내", period: "2026.08.14 ~ 08.28", notice: "https://bce.pusan.ac.kr/bbs/bce/220/1441909/artclView.do"
+  }
+};
+
+const STUDENT_EMPLOYMENT_SECTION = {
+  title: "취업처 추천",
+  introduction: "전공·트랙과 관련된 채용처 · 공고 자료 대기 중",
+  details: "기업·직무, 지원 자격, 채용 일정"
+};
 
 const TRACK_PROJECT_TOPICS = {
   cloud: "부트캠프 신청·이수 안내 서비스의 배포와 운영",
@@ -4492,6 +4535,40 @@ function renderExtracurricularCard(item) {
   </article>`;
 }
 
+function internshipRecommendations(ranking) {
+  return ranking.filter((item) => item.count > 0).slice(0, 3).map(({ track, rate }) => {
+    const reference = AICMS_INTERNSHIP_REFERENCES[track.id];
+    return {
+      ...reference,
+      trackName: track.name,
+      rate,
+      url: `${AICMS_INTERNSHIPS}?q=${encodeURIComponent(reference.company)}`
+    };
+  });
+}
+
+function renderAdvisorInternships(internships) {
+  return `<section class="panel advisor-internships">
+    <div class="panel-header">
+      <div><h2 class="panel-title">인턴 추천</h2><p class="panel-subtitle">이수율 상위 3개 트랙 · AICMS 참여 이력 기준</p></div>
+      <a href="${AICMS_INTERNSHIPS}" target="_blank" rel="noopener noreferrer">AICMS 인턴십 현황 ↗</a>
+    </div>
+    <div class="panel-body">
+      ${internships.length ? `<div class="advisor-activities">
+        ${internships.map((item) => `<article class="advisor-activity advisor-internship">
+          <div class="badge-row"><span class="badge success">${h(item.trackName)} · ${item.rate}%</span><span class="badge">이전 모집 사례</span></div>
+          <h3><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.company)} ↗</a></h3>
+          <p><strong>${h(item.role)}</strong></p>
+          <p>${h(item.match)}</p>
+          <p class="row-meta">당시 모집 ${h(item.quota)} · 실습 ${h(item.period)}<br />취업 연계 여부 공고 미기재</p>
+          <a href="${h(item.notice)}" target="_blank" rel="noopener noreferrer">당시 부산대 모집 공고 ↗</a>
+        </article>`).join("")}
+      </div><p class="panel-subtitle internship-source-note">다음 모집 여부와 지원 요건은 AICMS와 부산대 공고에서 확인하세요.</p>` :
+      '<p class="panel-subtitle">필수 모듈 이수 기록이 등록되면 관련 인턴 후보가 표시됩니다.</p>'}
+    </div>
+  </section>`;
+}
+
 function studentAdvisorGuidance(student, priority, activities) {
   const next = priority.pending[0];
   const track = priority.track.name;
@@ -4514,7 +4591,7 @@ function studentAdvisorGuidance(student, priority, activities) {
 }
 
 function renderRecommend() {
-  const { student, ranking, priority, activities, guidance, career } = studentReportData(selectedStudent());
+  const { student, ranking, priority, activities, guidance, internships, employment } = studentReportData(selectedStudent());
   return `<section class="view advisor-report">
     <header class="panel-header advisor-student">
       <div class="advisor-student-identity"><span class="student-avatar" aria-hidden="true">${h(student.name.slice(0, 1))}</span><div><h2 class="panel-title">${h(student.name)} 학생</h2><p class="panel-subtitle">${h(student.major)} · ${h(student.grade)}학년 · 현재 목표 ${h(trackById(student.targetTrack).name)}</p></div></div>
@@ -4543,9 +4620,8 @@ function renderRecommend() {
       </div>
       <div class="panel-body advisor-activities">${activities.map(renderExtracurricularCard).join("")}</div>
     </section>
-    <div class="advisor-grid advisor-career">
-      ${career.map((section) => `<section class="panel panel-body"><h2 class="panel-title">${section.title}</h2><p>${section.introduction}</p><p class="row-meta">${section.details}</p></section>`).join("")}
-    </div>
+    ${renderAdvisorInternships(internships)}
+    <section class="panel panel-body advisor-career"><h2 class="panel-title">${employment.title}</h2><p>${employment.introduction}</p><p class="row-meta">${employment.details}</p></section>
     <dialog class="student-report-dialog" id="student-report-dialog" aria-labelledby="student-report-dialog-title">
       <form id="student-report-email-form" data-student-id="${h(student.id)}">
         <div class="panel-header">
@@ -4654,7 +4730,8 @@ function studentReportData(student) {
   const activities = extracurricularRecommendations();
   const guidance = studentAdvisorGuidance(student, priority, activities);
   const stages = advisorStageProgress(student, priority.track);
-  return { student, ranking, priority, activities, guidance, stages, career: STUDENT_CAREER_SECTIONS };
+  const internships = internshipRecommendations(ranking);
+  return { student, ranking, priority, activities, guidance, stages, internships, employment: STUDENT_EMPLOYMENT_SECTION };
 }
 
 function openStudentReportEmail() {

@@ -5,7 +5,7 @@ const StudentReport = (() => {
   const attachmentName = "student-recommendation.pdf";
   let googleClientScript;
 
-  function makePdf({ student, priority, activities, guidance, stages, career }) {
+  function makePdf({ student, priority, activities, guidance, stages, internships, employment }) {
     const { jsPDF } = window.jspdf;
     const canvas = document.createElement("canvas");
     canvas.width = 1240;
@@ -109,23 +109,34 @@ const StudentReport = (() => {
     y += 22;
     text("비교과 추천", left, y, 32, { weight: 700 });
     y += 39;
-    const activityLinks = [];
+    const reportLinks = [];
     for (const activity of activities) {
       text(`${activity.title} ↗`, left, y, 23, { color: "#176658", weight: 700 });
-      activityLinks.push({ url: activity.url, top: y - 23, width: ctx.measureText(`${activity.title} ↗`).width });
+      reportLinks.push({ url: activity.url, top: y - 23, width: ctx.measureText(`${activity.title} ↗`).width });
       text(activity.description, left, y + 28, 21);
       text(activity.schedule, left, y + 52, 19, { color: muted });
       y += 86;
     }
 
     y += 14;
-    career.forEach((section, index) => {
-      const x = left + index * 557;
-      box(x, y - 17, 539, 128, "#f1e9dc", 12);
-      text(section.title, x + 20, y + 17, 25, { weight: 700, maxWidth: 499 });
-      text(section.introduction, x + 20, y + 51, 20, { maxWidth: 499 });
-      text(section.details, x + 20, y + 84, 18, { color: muted, maxWidth: 499 });
+    box(left, y - 17, 727, 192, "#f1e9dc", 12);
+    text("인턴 추천 · 이전 모집 사례", left + 20, y + 17, 25, { weight: 700 });
+    if (!internships.length) {
+      text("이수 기록이 등록되면 관련 인턴 후보가 표시됩니다.", left + 20, y + 57, 20, { maxWidth: 687 });
+    }
+    internships.forEach((item, index) => {
+      const row = y + 50 + index * 44;
+      const title = `${item.company} · ${item.trackName} ↗`;
+      text(title, left + 20, row, 21, { color: "#176658", weight: 700, maxWidth: 687 });
+      reportLinks.push({ url: item.url, top: row - 21, x: left + 20, width: Math.min(ctx.measureText(title).width, 687) });
+      text(`당시 ${item.quota} · ${item.period} · 취업 연계 미기재`, left + 20, row + 21, 17, { color: muted, maxWidth: 687 });
     });
+
+    const employmentX = left + 743;
+    box(employmentX, y - 17, 353, 192, "#f1e9dc", 12);
+    text(employment.title, employmentX + 20, y + 17, 25, { weight: 700 });
+    text("채용 공고 자료 대기 중", employmentX + 20, y + 57, 20, { maxWidth: 313 });
+    text(employment.details, employmentX + 20, y + 89, 17, { color: muted, maxWidth: 313 });
 
     box(left, 1626, width, 2, "#d8cbb9");
     ctx.textAlign = "right";
@@ -134,8 +145,8 @@ const StudentReport = (() => {
     const doc = new jsPDF({ format: "a4", unit: "mm", compress: true });
     doc.setProperties({ title: "PNU Bootcamp Student Recommendation" });
     doc.addImage(canvas.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, 210, 297);
-    for (const link of activityLinks) {
-      doc.link(left * 210 / canvas.width, link.top * 297 / canvas.height, Math.min(link.width, width) * 210 / canvas.width, 5, { url: link.url });
+    for (const link of reportLinks) {
+      doc.link((link.x ?? left) * 210 / canvas.width, link.top * 297 / canvas.height, Math.min(link.width, width) * 210 / canvas.width, 5, { url: link.url });
     }
     return doc.output("blob");
   }
