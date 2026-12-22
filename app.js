@@ -165,7 +165,7 @@ const SAMPLE_TRACK_COMPLETION_RATIOS = {
   industry: [0.5, 0.55, 0.58, 0.62, 0.65],
   fusion: [0.22, 0.28, 0.32, 0.36, 0.4]
 };
-const COMPLETION_YEARS = [2024, 2025, 2026];
+const COMPLETION_YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020];
 const COMPLETION_SEMESTERS = ["1학기", "2학기", "계절학기"];
 
 const SAMPLE_STUDENTS = createSampleStudents();
@@ -6022,7 +6022,7 @@ document.addEventListener("change", async (event) => {
   if (event.target.id === "completion-semester-filter") {
     state.dashboardSemester = event.target.value;
     if (state.dashboardYear === "all" && state.dashboardSemester !== "all") {
-      state.dashboardYear = String(COMPLETION_YEARS[COMPLETION_YEARS.length - 1]);
+      state.dashboardYear = String(COMPLETION_YEARS[0]);
     }
     state.completionPage = 1;
     render();
@@ -6060,7 +6060,7 @@ document.addEventListener("change", async (event) => {
   if (event.target.id === "dashboard-semester-filter") {
     state.dashboardSemester = event.target.value;
     if (state.dashboardYear === "all" && state.dashboardSemester !== "all") {
-      state.dashboardYear = String(COMPLETION_YEARS[COMPLETION_YEARS.length - 1]);
+      state.dashboardYear = String(COMPLETION_YEARS[0]);
     }
     state.dashboardPage = 1;
     state.dashboardCounselingPage = 1;
