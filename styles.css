@@ -1970,6 +1970,31 @@ button {
 .advisor-activity p { font-size: 13px; line-height: 1.55; }
 .advisor-activity .row-meta { margin-top: auto; }
 .advisor-internship > a { align-self: flex-start; }
+.advisor-internship-alternatives {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.advisor-internship-alternatives li {
+  min-width: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.advisor-internship-alternatives li > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.advisor-internship-alternatives span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .internship-source-note { margin-top: 12px; }
 .advisor-handout .button { width: auto; flex-shrink: 0; }
 .advisor-guidance {

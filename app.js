@@ -4746,6 +4746,38 @@ const AICMS_INTERNSHIP_REFERENCES = {
   }
 };
 
+// 연도·기간은 AICMS 인턴십 참여 이력, 직무 분야는 공개 공고와 기업의 공개 자료를 참고한다.
+const AICMS_INTERNSHIP_ALTERNATIVES = {
+  cloud: [
+    { company: "AB180", year: 2026, weeks: 16, role: "백엔드·데이터 파이프라인" },
+    { company: "하이퍼로직", year: 2026, weeks: 16, role: "AI 분석 플랫폼 개발" }
+  ],
+  physical: [
+    { company: "토리전자", year: 2026, weeks: 8, role: "전자회로·센서 개발" },
+    { company: "베이리스", year: 2026, weeks: 4, role: "차량용 임베디드 SW" }
+  ],
+  generative: [
+    { company: "FriendliAI", year: 2025, weeks: 16, role: "생성형 AI 추론 서비스" },
+    { company: "Ringle English Education Service", year: 2026, weeks: 24, role: "AI 영어 학습 서비스" }
+  ],
+  xr: [
+    { company: "트리노드", year: 2026, weeks: 16, role: "게임 클라이언트 개발" },
+    { company: "더 핑크퐁컴파니", year: 2026, weeks: 16, role: "인터랙티브 콘텐츠·앱" }
+  ],
+  security: [
+    { company: "엘에스정보기술", year: 2026, weeks: 4, role: "IT 보안 솔루션" },
+    { company: "엘에스웨어", year: 2025, weeks: 16, role: "정보보호·오픈소스 관리" }
+  ],
+  industry: [
+    { company: "세중아이에스", year: 2026, weeks: 2, role: "스마트팩토리 시스템 SW" },
+    { company: "한화에어로스페이스", year: 2025, weeks: 12, role: "항공우주 제조·생산기술" }
+  ],
+  fusion: [
+    { company: "에이치통계컨설팅", year: 2026, weeks: 2, role: "통계 분석·데이터베이스" },
+    { company: "데이터에듀", year: 2025, weeks: 16, role: "빅데이터 분석·컨설팅" }
+  ]
+};
+
 const CAREERNET_JOB_LIST = "https://www.career.go.kr/cnet/app/base/job/jobList.m";
 const careerResults = new Map();
 
@@ -4986,19 +5018,27 @@ function renderExtracurricularCard(item) {
   </article>`;
 }
 
+function aicmsInternshipSearch(company) {
+  return `${AICMS_INTERNSHIPS}?q=${encodeURIComponent(company)}`;
+}
+
 function internshipRecommendations(ranking) {
   return ranking.filter((item) => item.count > 0).slice(0, 3).map(({ track, rate }) => {
     const reference = AICMS_INTERNSHIP_REFERENCES[track.id];
     return {
       ...reference,
+      trackId: track.id,
       trackName: track.name,
       rate,
-      url: `${AICMS_INTERNSHIPS}?q=${encodeURIComponent(reference.company)}`
+      url: aicmsInternshipSearch(reference.company)
     };
   });
 }
 
 function renderAdvisorInternships(internships) {
+  const alternatives = [0, 1].flatMap((index) => internships
+    .map(({ trackId }) => AICMS_INTERNSHIP_ALTERNATIVES[trackId]?.[index])
+    .filter(Boolean));
   return `<section class="panel advisor-internships">
     <div class="panel-header">
       <div><h2 class="panel-title">인턴 추천</h2><p class="panel-subtitle">이수율 상위 3개 트랙 · AICMS 참여 이력 기준</p></div>
@@ -5014,7 +5054,17 @@ function renderAdvisorInternships(internships) {
           <p class="row-meta">당시 모집 ${h(item.quota)} · 실습 ${h(item.period)}<br />취업 연계 여부 공고 미기재</p>
           <a href="${h(item.notice)}" target="_blank" rel="noopener noreferrer">당시 부산대 모집 공고 ↗</a>
         </article>`).join("")}
-      </div><p class="panel-subtitle internship-source-note">다음 모집 여부와 지원 요건은 AICMS와 부산대 공고에서 확인하세요.</p>` :
+      </div>
+      ${alternatives.length ? `<ul class="advisor-activities advisor-internship-alternatives" aria-label="추가 인턴 추천">
+        ${alternatives.map(({ company, year, weeks, role }) => {
+          const details = `${year}년 ${weeks}주 · ${role}`;
+          return `<li>
+            <a href="${h(aicmsInternshipSearch(company))}" target="_blank" rel="noopener noreferrer" title="${h(company)}">${h(company)} ↗</a>
+            <span title="${h(details)}">${h(details)}</span>
+          </li>`;
+        }).join("")}
+      </ul>` : ""}
+      <p class="panel-subtitle internship-source-note">추가 추천은 AICMS 참여 연도·기간과 관련 직무 분야를 표시합니다. 모집 여부와 지원 요건은 AICMS와 부산대 공고에서 확인하세요.</p>` :
       '<p class="panel-subtitle">필수 모듈 이수 기록이 등록되면 관련 인턴 후보가 표시됩니다.</p>'}
     </div>
   </section>`;
