@@ -5035,10 +5035,18 @@ function internshipRecommendations(ranking) {
   });
 }
 
-function renderAdvisorInternships(internships) {
-  const alternatives = [0, 1].flatMap((index) => internships
+function additionalInternshipRecommendations(internships) {
+  return [0, 1].flatMap((index) => internships
     .map(({ trackId }) => AICMS_INTERNSHIP_ALTERNATIVES[trackId]?.[index])
-    .filter(Boolean));
+    .filter(Boolean)
+    .map(({ company, year, weeks, role }) => ({
+      company,
+      details: `${year}년 ${weeks}주 · ${role}`,
+      url: aicmsInternshipSearch(company)
+    })));
+}
+
+function renderAdvisorInternships(internships, alternatives) {
   return `<section class="panel advisor-internships">
     <div class="panel-header">
       <div><h2 class="panel-title">인턴 추천</h2><p class="panel-subtitle">이수율 상위 3개 트랙 · AICMS 참여 이력 기준</p></div>
@@ -5056,13 +5064,10 @@ function renderAdvisorInternships(internships) {
         </article>`).join("")}
       </div>
       ${alternatives.length ? `<ul class="advisor-activities advisor-internship-alternatives" aria-label="추가 인턴 추천">
-        ${alternatives.map(({ company, year, weeks, role }) => {
-          const details = `${year}년 ${weeks}주 · ${role}`;
-          return `<li>
-            <a href="${h(aicmsInternshipSearch(company))}" target="_blank" rel="noopener noreferrer" title="${h(company)}">${h(company)} ↗</a>
+        ${alternatives.map(({ company, details, url }) => `<li>
+            <a href="${h(url)}" target="_blank" rel="noopener noreferrer" title="${h(company)}">${h(company)} ↗</a>
             <span title="${h(details)}">${h(details)}</span>
-          </li>`;
-        }).join("")}
+          </li>`).join("")}
       </ul>` : ""}
       <p class="panel-subtitle internship-source-note">추가 추천은 AICMS 참여 연도·기간과 관련 직무 분야를 표시합니다. 모집 여부와 지원 요건은 AICMS와 부산대 공고에서 확인하세요.</p>` :
       '<p class="panel-subtitle">필수 모듈 이수 기록이 등록되면 관련 인턴 후보가 표시됩니다.</p>'}
@@ -5092,7 +5097,7 @@ function studentAdvisorGuidance(student, priority, activities) {
 }
 
 function renderRecommend() {
-  const { student, ranking, priority, activities, guidance, internships, employment } = studentReportData(selectedStudent());
+  const { student, ranking, priority, activities, guidance, internships, internshipAlternatives, employment } = studentReportData(selectedStudent());
   return `<section class="view advisor-report">
     <header class="panel-header advisor-student">
       <div class="advisor-student-identity"><span class="student-avatar" aria-hidden="true">${h(student.name.slice(0, 1))}</span><div><h2 class="panel-title">${h(student.name)} 학생</h2><p class="panel-subtitle">${h(student.major)} · ${h(student.grade)}학년 · 현재 목표 ${h(trackById(student.targetTrack).name)}</p></div></div>
@@ -5124,7 +5129,7 @@ ${h(guidance)}</textarea>
       </div>
       <div class="panel-body advisor-activities">${activities.map(renderExtracurricularCard).join("")}</div>
     </section>
-    ${renderAdvisorInternships(internships)}
+    ${renderAdvisorInternships(internships, internshipAlternatives)}
     <section class="panel advisor-career">
       <div class="panel-header"><div><h2 class="panel-title">${employment.title}</h2><p class="panel-subtitle">이수 상위 트랙을 기준으로 커리어넷 직업을 찾습니다.</p></div>
         <a href="${CAREERNET_JOB_LIST}" target="_blank" rel="noopener noreferrer">커리어넷 직업백과 ↗</a></div>
@@ -5254,7 +5259,8 @@ function studentReportData(student) {
     studentAdvisorGuidance(student, priority, activities).join("\n");
   const stages = advisorStageProgress(student, priority.track);
   const internships = internshipRecommendations(ranking);
-  return { student, ranking, priority, activities, guidance, stages, internships, employment: careerRecommendations(student, ranking) };
+  const internshipAlternatives = additionalInternshipRecommendations(internships);
+  return { student, ranking, priority, activities, guidance, stages, internships, internshipAlternatives, employment: careerRecommendations(student, ranking) };
 }
 
 function openStudentReportEmail() {

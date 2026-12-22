@@ -5,7 +5,7 @@ const StudentReport = (() => {
   const attachmentName = "student-recommendation.pdf";
   let googleClientScript;
 
-  function makePdf({ student, priority, activities, guidance, stages, internships, employment }) {
+  function makePdf({ student, priority, activities, guidance, stages, internships, internshipAlternatives = [], employment }) {
     const { jsPDF } = window.jspdf;
     const canvas = document.createElement("canvas");
     canvas.width = 1240;
@@ -17,6 +17,13 @@ const StudentReport = (() => {
     const left = 72;
     const width = 1096;
     const next = priority.pending[0];
+    const footerY = 1674;
+    const activityRowHeight = 70;
+    const recommendationHeight = 174;
+    const recommendationTopOffset = 17;
+    const extraColumns = 3;
+    const extraRowHeight = 40;
+    const extraHeight = internshipAlternatives.length ? 34 + Math.ceil(internshipAlternatives.length / extraColumns) * extraRowHeight : 0;
 
     function box(x, y, w, height, color, radius = 0) {
       ctx.fillStyle = color;
@@ -108,8 +115,8 @@ const StudentReport = (() => {
     if (guidance.trim()) {
       text("교수자 안내", left, 816, 32, { weight: 700 });
       const guidanceStart = 859;
-      const remainingHeight = 22 + 39 + activities.length * 86 + 14 + 175;
-      const guidanceSpace = 1626 - 24 - remainingHeight - guidanceStart;
+      const remainingHeight = 22 + 39 + activities.length * activityRowHeight + 14 + recommendationHeight - recommendationTopOffset + extraHeight;
+      const guidanceSpace = footerY - 24 - remainingHeight - guidanceStart;
       const layout = [23, 21, 19].map((size) => ({
         size,
         lines: wrapGuidance(guidance, size),
@@ -130,27 +137,27 @@ const StudentReport = (() => {
     for (const activity of activities) {
       text(`${activity.title} ↗`, left, y, 23, { color: "#176658", weight: 700 });
       reportLinks.push({ url: activity.url, top: y - 23, width: ctx.measureText(`${activity.title} ↗`).width });
-      text(activity.description, left, y + 28, 21);
-      text(activity.schedule, left, y + 52, 19, { color: muted });
-      y += 86;
+      text(activity.description, left, y + 24, 21);
+      text(activity.schedule, left, y + 46, 19, { color: muted });
+      y += activityRowHeight;
     }
 
     y += 14;
-    box(left, y - 17, 727, 192, "#f1e9dc", 12);
+    box(left, y - recommendationTopOffset, 727, recommendationHeight, "#f1e9dc", 12);
     text("인턴 추천 · 이전 모집 사례", left + 20, y + 17, 25, { weight: 700 });
     if (!internships.length) {
       text("이수 기록이 등록되면 관련 인턴 후보가 표시됩니다.", left + 20, y + 57, 20, { maxWidth: 687 });
     }
     internships.forEach((item, index) => {
-      const row = y + 50 + index * 44;
+      const row = y + 47 + index * 40;
       const title = `${item.company} · ${item.trackName} ↗`;
       text(title, left + 20, row, 21, { color: "#176658", weight: 700, maxWidth: 687 });
       reportLinks.push({ url: item.url, top: row - 21, x: left + 20, width: Math.min(ctx.measureText(title).width, 687) });
-      text(`당시 ${item.quota} · ${item.period} · 취업 연계 미기재`, left + 20, row + 21, 17, { color: muted, maxWidth: 687 });
+      text(`당시 ${item.quota} · ${item.period} · 취업 연계 미기재`, left + 20, row + 20, 17, { color: muted, maxWidth: 687 });
     });
 
     const employmentX = left + 743;
-    box(employmentX, y - 17, 353, 192, "#f1e9dc", 12);
+    box(employmentX, y - recommendationTopOffset, 353, recommendationHeight, "#f1e9dc", 12);
     text(employment.title, employmentX + 20, y + 17, 25, { weight: 700 });
     const occupationLinks = employment.jobs.length ? employment.jobs.slice(0, 3) :
       [{ title: "커리어넷 직업백과", url: employment.source }];
@@ -161,7 +168,22 @@ const StudentReport = (() => {
       reportLinks.push({ url: item.url, top: row - 19, x: employmentX + 20, width: Math.min(ctx.measureText(title).width, 313) });
     });
 
-    box(left, 1626, width, 2, "#d8cbb9");
+    if (internshipAlternatives.length) {
+      const extraTop = y + recommendationHeight - recommendationTopOffset;
+      const columnGap = 16;
+      const columnWidth = (width - (extraColumns - 1) * columnGap) / extraColumns;
+      text("추가 인턴 추천 · AICMS 참여 이력", left, extraTop + 25, 21, { weight: 700 });
+      internshipAlternatives.forEach((item, index) => {
+        const x = left + (index % extraColumns) * (columnWidth + columnGap);
+        const row = extraTop + 50 + Math.floor(index / extraColumns) * extraRowHeight;
+        const title = `${item.company} ↗`;
+        text(title, x, row, 19, { color: "#176658", weight: 700, maxWidth: columnWidth });
+        reportLinks.push({ url: item.url, top: row - 19, x, width: Math.min(ctx.measureText(title).width, columnWidth) });
+        text(item.details, x, row + 19, 17, { color: muted, maxWidth: columnWidth });
+      });
+    }
+
+    box(left, footerY, width, 2, "#d8cbb9");
     ctx.textAlign = "right";
     text("1 / 1", left + width, 1710, 17, { color: muted });
 
