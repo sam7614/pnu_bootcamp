@@ -71,6 +71,7 @@ const TRACKS = [
   }
 ];
 
+const UNASSIGNED_TRACK = { id: "unassigned", name: "미지정", color: "#64748b" };
 const CORE_AI_TRACK_IDS = ["cloud", "physical", "generative", "xr", "security"];
 const CORE_AI_MODULE_LABELS = ["클라우드·피지컬AI", "생성형AI", "XR공간컴퓨팅", "AI융합보안"];
 const INTERMEDIATE_DASHBOARD_GROUPS = [
@@ -865,6 +866,7 @@ function selectedStudent() {
 }
 
 function trackById(id) {
+  if (id === UNASSIGNED_TRACK.id) return UNASSIGNED_TRACK;
   return byId(TRACKS, id) || TRACKS[0];
 }
 
@@ -1456,7 +1458,7 @@ function renderDashboardJourney() {
         <small>${info ? `${info.progress.count}/${info.progress.total}개 필수 모듈` : "개설 과정 없음"}${stage === "고급" && info ? " · 3단계 합산" : ""}</small>
       </button>`).join("")}
     </div>
-    <div class="dashboard-journey-next"><div><small>다음 이수</small><strong>${next ? `${h(next.module.title)} · ${h(next.stage)}` : "필수 모듈 이수 완료"}</strong></div><div><small>고급 수료 판정</small><strong>${advanced ? h(advanced.label) : "해당 과정 없음"}</strong></div></div>
+    <div class="dashboard-journey-next"><div><small>다음 이수</small><strong>${track === UNASSIGNED_TRACK ? "트랙 미지정" : next ? `${h(next.module.title)} · ${h(next.stage)}` : "필수 모듈 이수 완료"}</strong></div><div><small>고급 수료 판정</small><strong>${advanced ? h(advanced.label) : "해당 과정 없음"}</strong></div></div>
   </section>`;
 }
 
@@ -1711,7 +1713,7 @@ function renderOperationsReport() {
       </div>
       <div class="operations-report-columns">
         <section><h4>이수한 교과목</h4><p>${done.map((item) => h(item.title)).join(" · ") || "확인된 교과목 없음"}</p></section>
-        <section><h4>다음 이수 교과목</h4><p>${pending.map((item) => h(item.title)).join(" · ") || "교과형 모듈 이수 완료"}</p></section>
+        <section><h4>다음 이수 교과목</h4><p>${track === UNASSIGNED_TRACK ? "트랙 미지정" : pending.map((item) => h(item.title)).join(" · ") || "교과형 모듈 이수 완료"}</p></section>
       </div>
       <div class="operations-report-note"><h4>몰입형 안내 검토</h4><p><strong>${h(program?.title || "과정 미선택")}</strong> · ${eligible ? "기초 이수 조건에 부합" : "추가 교과 이수 또는 과정 자격 확인 필요"} · 안내 예정일 ${h(state.dashboardOutreachDate || "미정")}</p>
         <p><strong>상담 질문:</strong> ${h(student.interests)} 분야의 진로 목표와 몰입형 참여 가능 일정을 확인하세요.</p></div>
@@ -3329,7 +3331,7 @@ function renderStudents() {
     <section class="view">
       <div class="toolbar">
         <div class="filter-group">
-          <input id="student-search" class="input" type="search" value="${h(state.studentSearch)}" placeholder="이름, 전공, 관심분야 검색" />
+          <input id="student-search" class="input" type="search" value="${h(state.studentSearch)}" placeholder="이름, 학번, 전공, 관심분야 검색" />
           <select id="student-status-filter" class="select" aria-label="상담 상태 필터">
             ${option("all", "전체 상태", state.studentStatus)}
             ${option("상담 예정", "상담 예정", state.studentStatus)}
@@ -3363,18 +3365,21 @@ function renderStudents() {
             <span class="student-avatar" aria-hidden="true">${h(s.name.slice(0, 1))}</span>
             <div>
               <h3 class="panel-title">${h(s.name)} 상담 카드</h3>
-              <p class="panel-subtitle">${h(track.name)} · ${completionRate(s, s.targetTrack)}% 이수</p>
+              <p class="panel-subtitle">${h(track.name)}${track === UNASSIGNED_TRACK ? "" : ` · ${completionRate(s, s.targetTrack)}% 이수`}</p>
             </div>
           </div>
           <div class="panel-body detail-stack">
             <dl>
+              ${s.studentNumber ? `<div class="detail-line"><dt>학번</dt><dd>${h(s.studentNumber)}</dd></div>` : ""}
               <div class="detail-line"><dt>전공</dt><dd>${h(s.major)}</dd></div>
               <div class="detail-line"><dt>학년</dt><dd>${h(s.grade)}학년</dd></div>
+              ${s.email ? `<div class="detail-line"><dt>이메일</dt><dd>${h(s.email)}</dd></div>` : ""}
               <div class="detail-line"><dt>관심분야</dt><dd>${h(s.interests)}</dd></div>
               <div class="detail-line"><dt>상담상태</dt><dd><span class="badge">${h(s.status)}</span></dd></div>
               <div class="detail-line"><dt>위험도</dt><dd><span class="badge ${riskClass(s.risk)}">${h(s.risk)}</span></dd></div>
-              <div class="detail-line"><dt>다음상담</dt><dd>${h(s.nextCounseling)}</dd></div>
+              <div class="detail-line"><dt>다음상담</dt><dd>${h(s.nextCounseling || "미정")}</dd></div>
             </dl>
+            ${renderTrackApplication(s.trackApplication)}
             <label>
               <span class="panel-subtitle">상담 메모</span>
               <textarea id="memo-input" class="textarea">${h(s.memo)}</textarea>
@@ -3442,6 +3447,29 @@ function renderStudents() {
       ${renderStudentRegistration()}
     </section>
   `;
+}
+
+function renderTrackApplication(application) {
+  if (!application) return "";
+  const fields = [
+    ["신청 트랙", application.trackName || UNASSIGNED_TRACK.name],
+    ["트랙 이수 신청 내역", application.applicationHistory],
+    ["신청일 및 서류 구분", application.documents],
+    ["신청서 선택 과목", application.requestedCourses],
+    ["이수 예정 과목", application.plannedCourses],
+    ["학생 선택 과목", application.selectedCourses],
+    ["성적표 인식 과목", application.recognizedCourses],
+    ["이수 설계 과목", application.designedCourses],
+    ["승인된 프로그램 신청", application.approvedProgramHistory]
+  ];
+  return `<details class="counseling-box track-application">
+    <summary>트랙 신청 및 교과목 선택 <span class="badge">${h(application.status)}</span></summary>
+    <p class="panel-subtitle">엑셀에 기록된 신청·선택 내역입니다. 실제 수료 여부는 수강이력에서 확인합니다.</p>
+    <dl>${fields.map(([label, value]) => {
+      const text = Array.isArray(value) ? value.join(", ") : value;
+      return text ? `<div class="detail-line"><dt>${label}</dt><dd>${h(text)}</dd></div>` : "";
+    }).join("")}</dl>
+  </details>`;
 }
 
 function renderStudentRegistration() {
@@ -4234,7 +4262,7 @@ function renderStudentRows() {
           <span>${h(track.name)}</span>
           <span class="badge ${riskClass(student.risk)}">${h(student.risk)}</span>
           <span class="badge">${h(student.status)}</span>
-          <strong>${completionRate(student, student.targetTrack)}%</strong>
+          <strong>${track === UNASSIGNED_TRACK ? "—" : `${completionRate(student, student.targetTrack)}%`}</strong>
         </button>
       `;
     })
@@ -4244,7 +4272,7 @@ function renderStudentRows() {
 function filteredStudents() {
   const q = state.studentSearch.trim().toLowerCase();
   return state.students.filter((s) => {
-    const matchQuery = !q || `${s.name} ${s.major} ${s.interests} ${trackById(s.targetTrack).name}`.toLowerCase().includes(q);
+    const matchQuery = !q || `${s.name} ${s.studentNumber || ""} ${s.major} ${s.interests} ${trackById(s.targetTrack).name}`.toLowerCase().includes(q);
     const matchStatus = state.studentStatus === "all" || s.status === state.studentStatus;
     return matchQuery && matchStatus;
   });
@@ -5215,7 +5243,7 @@ function riskScore(risk) {
 function riskClass(risk) {
   if (risk === "높음") return "danger";
   if (risk === "중간") return "warning";
-  return "success";
+  return risk === "낮음" ? "success" : "";
 }
 
 async function copyStudentRecommendation() {

@@ -9,6 +9,7 @@ tests
 supabase
 *.pdf
 *.md
+부트캠프_학생_트랙이수현황_및_교과목선택*.xlsx
 server-*.log
 .git
 .agents

@@ -3858,6 +3858,24 @@ button {
   border-radius: 8px;
 }
 
+.track-application {
+  display: block;
+}
+
+.track-application summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.track-application[open] summary {
+  margin-bottom: 10px;
+}
+
+.track-application dd {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .counseling-form {
   display: grid;
   grid-template-columns: 1fr;

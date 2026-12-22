@@ -18,13 +18,15 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
   modules: MODULES, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
-  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks
+  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks,
+  normalizeStudent, renderTrackApplication, trackById
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
-  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks } = context.testing;
+  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks,
+  normalizeStudent, renderTrackApplication, trackById } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -40,6 +42,28 @@ function fixture(trackId, completedIds) {
     })
   };
 }
+
+test("가져온 신청 자료는 표시하되 실제 이수나 목표 트랙으로 추정하지 않는다", () => {
+  const approved = normalizeStudent({
+    ...fixture("cloud", []),
+    trackApplication: {
+      status: "이수 승인",
+      trackName: "클라우드 AI",
+      plannedCourses: ["인공지능개론", "<과목명>"],
+      approvedProgramHistory: "클라우드 AI PBL"
+    }
+  });
+  const markup = renderTrackApplication(approved.trackApplication);
+  assert.match(markup, /이수 승인/);
+  assert.match(markup, /인공지능개론, &lt;과목명&gt;/);
+  assert.match(markup, /클라우드 AI PBL/);
+  assert.equal(approved.pblApplications.length, 0);
+  assert.equal(operationsProgress(approved, "초급").count, 0);
+
+  const unassigned = fixture("unassigned", []);
+  assert.equal(trackById(unassigned.targetTrack).name, "미지정");
+  assert.equal(operationsProgress(unassigned, "초급"), null);
+});
 
 test("초급·중급은 각 단계만으로 이수하고 고급은 세 단계를 모두 요구한다", () => {
   const basic = trackStageOwnModules("cloud", "초급").map((item) => item.id);
