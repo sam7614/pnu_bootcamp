@@ -65,6 +65,19 @@ test("가져온 신청 자료는 표시하되 실제 이수나 목표 트랙으�
   assert.equal(operationsProgress(unassigned, "초급"), null);
 });
 
+test("교과목 선택에서 확인된 별칭만 앱 과목명에 연결하고 엑셀 표기를 보존한다", () => {
+  const markup = renderTrackApplication({
+    status: "이수 중",
+    selectedCourses: ["AI활용과지역사회문제해결", "NVIDIA 딥러닝 PBL"],
+    plannedCourses: ["멀티모달 딥러닝", "피지컬 AI PBL"],
+    recognizedCourses: ["스마트제조", "자연어처리", "임베디드시스템", "NVIDIA 딥러닝 PBL 연구"]
+  });
+  assert.match(markup, /AI활용지역사회 문제해결 \(엑셀: AI활용과지역사회문제해결\)/);
+  assert.match(markup, /딥러닝 PBL \(엑셀: NVIDIA 딥러닝 PBL\)/);
+  assert.match(markup, /멀티모달러닝 \(엑셀: 멀티모달 딥러닝\), 피지컬 AI PBL/);
+  assert.match(markup, /스마트제조, 자연어처리, 임베디드시스템, NVIDIA 딥러닝 PBL 연구/);
+});
+
 test("초급·중급은 각 단계만으로 이수하고 고급은 세 단계를 모두 요구한다", () => {
   const basic = trackStageOwnModules("cloud", "초급").map((item) => item.id);
   const middle = trackStageOwnModules("cloud", "중급").map((item) => item.id);

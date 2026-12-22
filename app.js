@@ -197,6 +197,12 @@ const TRANSCRIPT_MODULE_ALIASES = {
   "m-fusion-mining": ["융합데이터마이닝", "융합 데이터마이닝"],
   "pbl-ai-sprint": ["AI 스프린트 PBL", "AI스프린트 PBL", "AI스프린트PBL", "부산대 AI 스프린트 PBL"]
 };
+// One-to-one matches between the PNU bootcamp curriculum and the app's module titles.
+const TRACK_APPLICATION_COURSE_ALIASES = new Map([
+  ["AI활용과 지역사회 문제해결", "m-local-ai"],
+  ["NVIDIA 딥러닝 PBL", "pbl-deep"],
+  ["멀티모달딥러닝", "m-multimodal"]
+].map(([title, moduleId]) => [normalizeCourseText(title), moduleId]));
 const TRACK_GUIDES = {
   cloud: {
     goal: "클라우드 인프라와 AI 서비스 운영 역량을 결합해 확장 가능한 지능형 서비스를 설계하는 인재 양성",
@@ -3466,10 +3472,16 @@ function renderTrackApplication(application) {
     <summary>트랙 신청 및 교과목 선택 <span class="badge">${h(application.status)}</span></summary>
     <p class="panel-subtitle">엑셀에 기록된 신청·선택 내역입니다. 실제 수료 여부는 수강이력에서 확인합니다.</p>
     <dl>${fields.map(([label, value]) => {
-      const text = Array.isArray(value) ? value.join(", ") : value;
+      const text = Array.isArray(value) ? value.map(formatTrackApplicationCourse).join(", ") : value;
       return text ? `<div class="detail-line"><dt>${label}</dt><dd>${h(text)}</dd></div>` : "";
     }).join("")}</dl>
   </details>`;
+}
+
+function formatTrackApplicationCourse(title) {
+  const moduleId = TRACK_APPLICATION_COURSE_ALIASES.get(normalizeCourseText(title));
+  const moduleInfo = byId(MODULES, moduleId);
+  return moduleInfo ? `${moduleInfo.title} (엑셀: ${title})` : title;
 }
 
 function renderStudentRegistration() {
