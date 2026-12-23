@@ -41,13 +41,13 @@ const StudentReport = (() => {
     const compactSections = [
       {
         title: "추가 인턴과정 추천",
-        rowHeight: 83,
+        rowHeight: 66,
         titleSize: 19,
         detailSize: 17,
         detailTop: 22,
-        items: internshipAlternatives.map(({ company, programName, organizer, trainingFormat, related, trackName, url }) => ({
-          title: `기업명 ${company}`,
-          details: [`프로그램 ${programName}`, `주관 ${organizer}`, `${related ? `${trackName} 연계` : "탐색 과정"} · ${trainingFormat}`],
+        items: internshipAlternatives.map(({ company, programName, summary, url }) => ({
+          title: company,
+          details: [programName, summary],
           url
         }))
       },

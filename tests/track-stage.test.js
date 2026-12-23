@@ -166,6 +166,12 @@ test("인턴과정 추천은 목표 트랙을 우선하고 탐색 과정으로 9
     assert.match(markup, /탐색 과정/);
     assert.match(markup, /<dt>기업명<\/dt>[\s\S]*?<dt>프로그램<\/dt>[\s\S]*?<dt>주관<\/dt>/);
     assert.doesNotMatch(markup, /접수 중|접수 마감/);
+    const [featured, additional] = markup.split('<h3 class="internship-alternatives-title"');
+    assert.equal(Array.from(featured.matchAll(/class="advisor-activity advisor-internship"/g)).length, 3);
+    assert.match(featured, /<dt>실습 내용<\/dt>[\s\S]*?<dt>참여 대상<\/dt>/);
+    assert.equal(Array.from(additional.matchAll(/class="internship-alternative"/g)).length, 6);
+    assert.equal(Array.from(additional.matchAll(/class="internship-alternative-summary">[^<]+<\/p>/g)).length, 6);
+    assert.doesNotMatch(additional, /<dl\b/);
   }
 });
 

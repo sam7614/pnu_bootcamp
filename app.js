@@ -4769,6 +4769,7 @@ const INTERNSHIP_PROGRAMS = [
     company: "감바랩스",
     trackIds: ["physical"],
     description: "온디바이스 AI로 영상·음성·동작을 인식하는 시스템을 개발하고 학습 데이터를 준비합니다.",
+    summary: "온디바이스 AI 인식 시스템 개발·데이터 준비",
     eligibility: "정보컴퓨터공학 전공"
   },
   {
@@ -4776,13 +4777,15 @@ const INTERNSHIP_PROGRAMS = [
     company: "㈜우리아이티",
     trackIds: ["cloud"],
     description: "정보시스템 설치와 구축 과정을 실습합니다.",
+    summary: "정보시스템 설치·구축 실습",
     eligibility: "컴퓨터 관련 학과"
   },
   {
     ...INDUSTRY_PROJECT_PLACEMENT,
     company: "코드코리아",
     trackIds: ["generative"],
-    description: "AI 포털 웹서비스 개발과 AI 에이전트 교육 콘텐츠 제작 프로젝트에 참여합니다."
+    description: "AI 포털 웹서비스 개발과 AI 에이전트 교육 콘텐츠 제작 프로젝트에 참여합니다.",
+    summary: "AI 포털 개발·에이전트 교육 콘텐츠 제작"
   },
   {
     company: "네이버랩스",
@@ -4790,6 +4793,7 @@ const INTERNSHIP_PROGRAMS = [
     organizer: "네이버랩스 · 기업 체험형",
     trackIds: ["xr"],
     description: "3D 공간을 웹에서 시각화하고 모바일 환경에서 그래픽 성능을 개선합니다.",
+    summary: "웹 기반 3D 공간 시각화·성능 개선",
     trainingFormat: "기업 실무 · 6개월",
     eligibility: "컴퓨터공학·전산 관련 전공 6학기 이상 이수",
     url: "https://recruit.navercorp.com/rcrt/view.do?annoId=30005818"
@@ -4799,6 +4803,7 @@ const INTERNSHIP_PROGRAMS = [
     company: "㈜테라비트",
     trackIds: ["security"],
     description: "정보보안 기술과 AI 서비스의 보안 대응 방안을 학습합니다.",
+    summary: "정보보안·AI 서비스 보안 대응 학습",
     eligibility: "컴퓨터공학과"
   },
   {
@@ -4806,6 +4811,7 @@ const INTERNSHIP_PROGRAMS = [
     company: "엘에스정보기술㈜",
     trackIds: ["cloud", "security"],
     description: "클라우드 인프라와 정보보안·개인정보보호 기술을 현장에서 학습합니다.",
+    summary: "클라우드·정보보안·개인정보보호 실습",
     eligibility: "컴퓨터 관련 전공"
   },
   {
@@ -4813,6 +4819,7 @@ const INTERNSHIP_PROGRAMS = [
     company: "동일고무벨트㈜",
     trackIds: ["industry", "physical"],
     description: "제조 현장에서 피지컬 AI를 적용한 자동화 개발을 지원합니다.",
+    summary: "피지컬 AI 기반 제조 자동화 개발",
     eligibility: "컴퓨터공학·인공지능 전공"
   },
   {
@@ -4820,6 +4827,7 @@ const INTERNSHIP_PROGRAMS = [
     company: "㈜하이퍼로직",
     trackIds: ["fusion", "cloud"],
     description: "데이터를 분석하고 AI 플랫폼 개발에 참여합니다.",
+    summary: "데이터 분석·AI 플랫폼 개발",
     eligibility: "컴퓨터 관련 전공"
   },
   {
@@ -4828,6 +4836,7 @@ const INTERNSHIP_PROGRAMS = [
     organizer: "부산대 AI융합교육원 · 비교과",
     trackIds: ["generative", "fusion"],
     description: "기업 프로젝트에서 AI 문서 검증, 데이터 처리와 업무 자동화를 실습합니다.",
+    summary: "AI 문서 검증·데이터 처리·업무 자동화",
     trainingFormat: "기업 실무 · 8주",
     eligibility: "정보컴퓨터공학부·데이터사이언스 전공 재학생",
     url: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1494303/artclView.do"
@@ -4836,13 +4845,15 @@ const INTERNSHIP_PROGRAMS = [
     ...INDUSTRY_PROJECT_PLACEMENT,
     company: "파운드리머㈜",
     trackIds: ["physical", "industry"],
-    description: "교육용 로봇 팔을 활용해 자율제어 프로젝트를 수행합니다."
+    description: "교육용 로봇 팔을 활용해 자율제어 프로젝트를 수행합니다.",
+    summary: "로봇 팔 자율제어 프로젝트"
   },
   {
     ...INDUSTRY_PROJECT_PLACEMENT,
     company: "㈜글로리",
     trackIds: ["fusion", "physical"],
-    description: "위성영상과 드론 데이터를 활용해 검증과 AI 분석을 실습합니다."
+    description: "위성영상과 드론 데이터를 활용해 검증과 AI 분석을 실습합니다.",
+    summary: "위성영상·드론 데이터 검증과 AI 분석"
   },
   {
     company: "국내 참여 ICT 기업",
@@ -4850,6 +4861,7 @@ const INTERNSHIP_PROGRAMS = [
     organizer: "부산대 AI융합교육원 · ICT 인턴십 사무국",
     trackIds: [],
     description: "국내 ICT 기업과 매칭되어 현장 직무 프로젝트를 수행하고 학점을 이수합니다.",
+    summary: "국내 ICT 기업 프로젝트·학점 이수",
     trainingFormat: "기업 프로젝트 · 한 학기",
     eligibility: "공고에 명시된 관련 전공 재학생 중 4학기 이상 이수자",
     url: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1443908/artclView.do"
@@ -4860,6 +4872,7 @@ const INTERNSHIP_PROGRAMS = [
     organizer: "부산대 AI융합교육원 · ICT 인턴십 사무국",
     trackIds: [],
     description: "해외 ICT 기업에서 실무 프로젝트를 수행하며 현장실습 학점을 이수합니다.",
+    summary: "해외 ICT 기업 프로젝트·학점 이수",
     trainingFormat: "해외 현장실습 · 장기",
     eligibility: "정보컴퓨터공학부·데이터사이언스 전공 6학기 이상 이수자",
     url: "https://his.pusan.ac.kr/bbs/swedu/6906/1752135/artclView.do"
@@ -5208,8 +5221,19 @@ function renderInternshipResults({ internships, internshipAlternatives }) {
       ${renderProgram(item)}
     </article>`).join("")}
   </div>
-  <ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴과정 추천">
-    ${internshipAlternatives.map((item) => `<li class="internship-alternative">${renderProgram(item)}</li>`).join("")}
+  <h3 class="internship-alternatives-title" id="internship-alternatives-title">추가 인턴과정 ${internshipAlternatives.length}개</h3>
+  <ul class="advisor-activities advisor-recommendation-alternatives" aria-labelledby="internship-alternatives-title">
+    ${internshipAlternatives.map((item) => `<li class="internship-alternative">
+      <div class="internship-alternative-line">
+        <a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.company)} ↗</a>
+        <span class="internship-alternative-meta" title="${h(item.organizer)}">${h(item.organizer)}</span>
+      </div>
+      <div class="internship-alternative-line">
+        <span title="${h(item.programName)}">${h(item.programName)}</span>
+        <small class="internship-alternative-match" title="${h(item.trackName)}">${item.related ? "트랙 연계" : "탐색 과정"}</small>
+      </div>
+      <p class="internship-alternative-summary">${h(item.summary)}</p>
+    </li>`).join("")}
   </ul>`;
 }
 

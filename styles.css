@@ -2013,7 +2013,20 @@ button {
   white-space: nowrap;
 }
 
-.internship-alternative { display: grid; align-content: start; gap: 8px; }
+.internship-alternatives-title { margin: 18px 0 7px; font-size: 16px; }
+.internship-alternatives-title + ul { margin-top: 0; }
+.internship-alternative { display: grid; align-content: start; gap: 3px; font-size: 13px; line-height: 1.45; }
+.internship-alternative-line { display: flex; align-items: baseline; gap: 8px; }
+.internship-alternative-line > :is(a, span) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.internship-alternative-line > a { flex: none; max-width: 58%; }
+.internship-alternative-meta { color: var(--muted); font-size: 12px; }
+.internship-alternative-match { flex: none; color: var(--muted); font-size: 11px; }
+.internship-alternative-summary { margin: 0; color: var(--muted); }
 
 .advisor-recommendation-alternatives li > span {
   margin-top: 2px;
