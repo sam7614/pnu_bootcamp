@@ -1991,7 +1991,7 @@ button {
 .internship-details dd { margin: 0; overflow-wrap: anywhere; }
 .internship-details a { font-weight: 800; }
 .internship-overview a { font-size: inherit; }
-.internship-support { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.internship-support { padding-top: 8px; border-top: 1px solid var(--line); }
 .internship-support .internship-details { color: var(--muted); font-size: 13px; }
 
 .advisor-recommendation-alternatives {

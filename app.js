@@ -5213,7 +5213,6 @@ function renderInternshipResults({ internships, internshipAlternatives }) {
     <div class="internship-support">
       <dl class="internship-details">${details.filter(([, value]) => value).map(([label, value]) =>
         `<div><dt>${h(label)}</dt><dd>${h(value)}</dd></div>`).join("")}</dl>
-      <div class="badge-row"><span class="badge ${item.related ? "success" : ""}">${item.related ? "트랙 연계" : "탐색 과정"}</span><span class="badge">${h(item.trackName)}</span></div>
     </div>`;
   }
   return `<div class="advisor-activities">
