@@ -5221,8 +5221,7 @@ function renderInternshipResults({ internships, internshipAlternatives }) {
       ${renderProgram(item)}
     </article>`).join("")}
   </div>
-  <h3 class="internship-alternatives-title" id="internship-alternatives-title">추가 인턴과정 ${internshipAlternatives.length}개</h3>
-  <ul class="advisor-activities advisor-recommendation-alternatives" aria-labelledby="internship-alternatives-title">
+  <ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴과정">
     ${internshipAlternatives.map((item) => `<li class="internship-alternative">
       <div class="internship-alternative-line">
         <a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.company)} ↗</a>
