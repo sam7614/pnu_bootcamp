@@ -5,7 +5,7 @@ const StudentReport = (() => {
   const attachmentName = "student-recommendation.pdf";
   let googleClientScript;
 
-  function makePdf({ student, priority, activities, guidance, stages, internships, internshipAlternatives = [], internshipMessage, employment }) {
+  function makePdf({ student, priority, activities, guidance, stages, internships, internshipAlternatives = [], employment }) {
     const { jsPDF } = window.jspdf;
     const canvas = document.createElement("canvas");
     const pageWidth = 1240;
@@ -40,14 +40,14 @@ const StudentReport = (() => {
     const reportLinks = [];
     const compactSections = [
       {
-        title: "추가 인턴 추천 · 접수 확인",
+        title: "추가 인턴과정 추천",
         rowHeight: 83,
         titleSize: 19,
         detailSize: 17,
         detailTop: 22,
-        items: internshipAlternatives.map(({ company, programName, organizer, trainingFormat, deadline, url }) => ({
+        items: internshipAlternatives.map(({ company, programName, organizer, trainingFormat, related, trackName, url }) => ({
           title: `기업명 ${company}`,
-          details: [`프로그램 ${programName}`, `주관 ${organizer} · ${deadline}`, `교육방식 ${trainingFormat}`],
+          details: [`프로그램 ${programName}`, `주관 ${organizer}`, `${related ? `${trackName} 연계` : "탐색 과정"} · ${trainingFormat}`],
           url
         }))
       },
@@ -212,21 +212,16 @@ const StudentReport = (() => {
     const internshipX = left + cardPadding;
     const internshipTextWidth = internshipWidth - 2 * cardPadding;
     box(left, y, internshipWidth, recommendationHeight, cardColor, 14);
-    text("인턴 추천 · 접수 확인", internshipX, y + 15, 25, { weight: 700 });
-    if (!internships.length) {
-      wrapText(internshipMessage, 21, internshipTextWidth).slice(0, 3).forEach((line, index) => {
-        text(line, internshipX, y + 53 + index * 27, 21, { color: muted, maxWidth: internshipTextWidth });
-      });
-    }
+    text("인턴과정 추천", internshipX, y + 15, 25, { weight: 700 });
     internships.forEach((item, index) => {
       const row = y + 52 + index * 49;
       linkText(`기업명 ${item.company} · 프로그램 ${item.programName}`, item.url, internshipX, row, 20, internshipTextWidth);
       ctx.textAlign = "right";
-      const deadlineWidth = text(item.deadline, internshipX + internshipTextWidth, row + 24, 17, { color: muted });
+      const trackWidth = text(item.related ? item.trackName : "탐색 과정", internshipX + internshipTextWidth, row + 24, 17, { color: muted });
       ctx.textAlign = "left";
       text(`주관 ${item.organizer} · 교육방식 ${item.trainingFormat}`, internshipX, row + 24, 17, {
         color: muted,
-        maxWidth: internshipTextWidth - deadlineWidth - 14
+        maxWidth: internshipTextWidth - trackWidth - 14
       });
     });
 

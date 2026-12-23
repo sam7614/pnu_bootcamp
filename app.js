@@ -966,7 +966,6 @@ function render() {
   animateRecommendationScore(previousScore);
   counselingAudio?.mount(document.getElementById("counseling-upload-form"));
   loadVisibleCareerRecommendations();
-  loadVisibleInternshipRecommendations();
 }
 
 function renderCloudGate() {
@@ -4751,10 +4750,121 @@ const EXTRACURRICULAR_PROGRAMS = [
 ];
 
 const AICMS_INTERNSHIPS = "https://aicms.pusan.ac.kr/internships";
-const INTERNSHIP_DEADLINE_FORMAT = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short", hourCycle: "h23"
-});
-let internshipRequest;
+const WINTER_FIELD_PLACEMENT = {
+  programName: "2026 겨울계절학기 현장실습학기제",
+  organizer: "부산대 현장실습지원센터 · 학점연계",
+  trainingFormat: "기업 현장실습",
+  url: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1474447/artclView.do"
+};
+const INDUSTRY_PROJECT_PLACEMENT = {
+  programName: "2026 기업문제해결형 단기인턴십",
+  organizer: "부산대 AI융합교육원 · 비교과",
+  trainingFormat: "팀 실습 · 80시간",
+  eligibility: "정보컴퓨터공학부·데이터사이언스 전공 재학생",
+  url: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1458305/artclView.do"
+};
+const INTERNSHIP_PROGRAMS = [
+  {
+    ...WINTER_FIELD_PLACEMENT,
+    company: "감바랩스",
+    trackIds: ["physical"],
+    description: "온디바이스 AI로 영상·음성·동작을 인식하는 시스템을 개발하고 학습 데이터를 준비합니다.",
+    eligibility: "정보컴퓨터공학 전공"
+  },
+  {
+    ...WINTER_FIELD_PLACEMENT,
+    company: "㈜우리아이티",
+    trackIds: ["cloud"],
+    description: "정보시스템 설치와 구축 과정을 실습합니다.",
+    eligibility: "컴퓨터 관련 학과"
+  },
+  {
+    ...INDUSTRY_PROJECT_PLACEMENT,
+    company: "코드코리아",
+    trackIds: ["generative"],
+    description: "AI 포털 웹서비스 개발과 AI 에이전트 교육 콘텐츠 제작 프로젝트에 참여합니다."
+  },
+  {
+    company: "네이버랩스",
+    programName: "3D 공간 시각화 체험형 인턴십",
+    organizer: "네이버랩스 · 기업 체험형",
+    trackIds: ["xr"],
+    description: "3D 공간을 웹에서 시각화하고 모바일 환경에서 그래픽 성능을 개선합니다.",
+    trainingFormat: "기업 실무 · 6개월",
+    eligibility: "컴퓨터공학·전산 관련 전공 6학기 이상 이수",
+    url: "https://recruit.navercorp.com/rcrt/view.do?annoId=30005818"
+  },
+  {
+    ...WINTER_FIELD_PLACEMENT,
+    company: "㈜테라비트",
+    trackIds: ["security"],
+    description: "정보보안 기술과 AI 서비스의 보안 대응 방안을 학습합니다.",
+    eligibility: "컴퓨터공학과"
+  },
+  {
+    ...WINTER_FIELD_PLACEMENT,
+    company: "엘에스정보기술㈜",
+    trackIds: ["cloud", "security"],
+    description: "클라우드 인프라와 정보보안·개인정보보호 기술을 현장에서 학습합니다.",
+    eligibility: "컴퓨터 관련 전공"
+  },
+  {
+    ...WINTER_FIELD_PLACEMENT,
+    company: "동일고무벨트㈜",
+    trackIds: ["industry", "physical"],
+    description: "제조 현장에서 피지컬 AI를 적용한 자동화 개발을 지원합니다.",
+    eligibility: "컴퓨터공학·인공지능 전공"
+  },
+  {
+    ...WINTER_FIELD_PLACEMENT,
+    company: "㈜하이퍼로직",
+    trackIds: ["fusion", "cloud"],
+    description: "데이터를 분석하고 AI 플랫폼 개발에 참여합니다.",
+    eligibility: "컴퓨터 관련 전공"
+  },
+  {
+    company: "㈜샌드버그",
+    programName: "AI·SW 채용연계형 인턴십",
+    organizer: "부산대 AI융합교육원 · 비교과",
+    trackIds: ["generative", "fusion"],
+    description: "기업 프로젝트에서 AI 문서 검증, 데이터 처리와 업무 자동화를 실습합니다.",
+    trainingFormat: "기업 실무 · 8주",
+    eligibility: "정보컴퓨터공학부·데이터사이언스 전공 재학생",
+    url: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1494303/artclView.do"
+  },
+  {
+    ...INDUSTRY_PROJECT_PLACEMENT,
+    company: "파운드리머㈜",
+    trackIds: ["physical", "industry"],
+    description: "교육용 로봇 팔을 활용해 자율제어 프로젝트를 수행합니다."
+  },
+  {
+    ...INDUSTRY_PROJECT_PLACEMENT,
+    company: "㈜글로리",
+    trackIds: ["fusion", "physical"],
+    description: "위성영상과 드론 데이터를 활용해 검증과 AI 분석을 실습합니다."
+  },
+  {
+    company: "국내 참여 ICT 기업",
+    programName: "ICT 학점연계 프로젝트 인턴십(국내)",
+    organizer: "부산대 AI융합교육원 · ICT 인턴십 사무국",
+    trackIds: [],
+    description: "국내 ICT 기업과 매칭되어 현장 직무 프로젝트를 수행하고 학점을 이수합니다.",
+    trainingFormat: "기업 프로젝트 · 한 학기",
+    eligibility: "공고에 명시된 관련 전공 재학생 중 4학기 이상 이수자",
+    url: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1443908/artclView.do"
+  },
+  {
+    company: "해외 참여 ICT 기업",
+    programName: "ICT 학점연계 프로젝트 인턴십(글로벌)",
+    organizer: "부산대 AI융합교육원 · ICT 인턴십 사무국",
+    trackIds: [],
+    description: "해외 ICT 기업에서 실무 프로젝트를 수행하며 현장실습 학점을 이수합니다.",
+    trainingFormat: "해외 현장실습 · 장기",
+    eligibility: "정보컴퓨터공학부·데이터사이언스 전공 6학기 이상 이수자",
+    url: "https://his.pusan.ac.kr/bbs/swedu/6906/1752135/artclView.do"
+  }
+];
 
 const CAREERNET_JOB_LIST = "https://www.career.go.kr/cnet/app/base/job/jobList.m";
 const CAREER_EMPLOYERS = {
@@ -5046,82 +5156,41 @@ function renderExtracurricularCard(item) {
   </article>`;
 }
 
-function checkInternshipPostings() {
-  if (location.protocol === "file:") return Promise.resolve({ postings: [], status: "offline" });
-  internshipRequest ||= fetch("/api/internship-recommendations", { cache: "no-store", signal: AbortSignal.timeout(8000) })
-    .then(async (response) => {
-      if (!response.ok) throw new Error("Internship status unavailable");
-      const { postings, partial } = await response.json();
-      if (!Array.isArray(postings)) throw new Error("Unexpected internship response");
-      return { postings, status: partial ? "partial" : "ready" };
-    }).catch(() => ({ postings: [], status: "unavailable" }))
-    .finally(() => { internshipRequest = null; });
-  return internshipRequest;
-}
-
-function internshipRecommendations(student, ranking, { postings, status }, now = Date.now()) {
-  const tracks = careerTracks(student, ranking);
-  const matches = postings.flatMap((posting) => {
-    if (posting.closesAt && !(Date.parse(posting.closesAt) > now)) return [];
-    const track = tracks.find((item) => posting.trackIds.includes(item.id));
-    if (!track) return [];
-    const deadline = posting.closesAt ? `${INTERNSHIP_DEADLINE_FORMAT.format(new Date(posting.closesAt))} 마감` : "채용 시 마감";
-    return [{
-      ...posting,
-      programName: posting.programName || posting.title,
-      organizer: posting.organizer || "공식 공고 확인",
-      trainingFormat: posting.trainingFormat || "공식 공고 확인",
-      trackName: track.name,
-      trackOrder: tracks.indexOf(track),
-      deadline
-    }];
+function internshipRecommendations(student, ranking) {
+  const preferredTracks = [...new Set([student.targetTrack, ...careerTracks(student, ranking).map((track) => track.id)])];
+  const programs = INTERNSHIP_PROGRAMS.map((program) => {
+    const matchIndex = preferredTracks.findIndex((id) => program.trackIds.includes(id));
+    const related = matchIndex >= 0;
+    const tracks = related ? [trackById(preferredTracks[matchIndex])] : program.trackIds.map(trackById);
+    return {
+      ...program,
+      related,
+      trackName: tracks.map((track) => track.name).join(" · ") || "ICT 공통",
+      trackOrder: related ? matchIndex : preferredTracks.length + Number(Boolean(program.trackIds.length))
+    };
   }).sort((a, b) => a.trackOrder - b.trackOrder);
-  const messages = {
-    loading: "공식 채용 페이지에서 접수 상태를 확인하고 있습니다.",
-    offline: "운영 웹앱에서 인턴십 접수 상태를 확인할 수 있습니다.",
-    ready: "현재 추천 트랙에서 접수 중으로 확인된 인턴 공고가 없습니다.",
-    partial: "일부 공고의 접수 상태를 확인하지 못했습니다.",
-    unavailable: "공식 채용 페이지의 접수 상태를 확인하지 못했습니다."
-  };
   return {
-    internships: matches.slice(0, 3),
-    internshipAlternatives: matches.slice(3, 9),
-    internshipMessage: messages[status],
-    internshipCheckIncomplete: status === "partial"
+    internships: programs.slice(0, 3),
+    internshipAlternatives: programs.slice(3, 9)
   };
-}
-
-async function loadVisibleInternshipRecommendations() {
-  const slot = document.getElementById("advisor-internship-results");
-  const student = selectedStudent();
-  if (!slot || state.view !== "recommend" || !student) return;
-  const ranking = rankCompletionTracks(student);
-  slot.innerHTML = renderInternshipResults(internshipRecommendations(student, ranking, { postings: [], status: "loading" }));
-  const availability = await checkInternshipPostings();
-  if (document.getElementById("advisor-internship-results") === slot && state.view === "recommend" && selectedStudent()?.id === student.id) {
-    slot.innerHTML = renderInternshipResults(internshipRecommendations(student, ranking, availability));
-  }
 }
 
 function renderAdvisorInternships(recommendations) {
   return `<section class="panel advisor-internships">
     <div class="panel-header">
-      <div><h2 class="panel-title">인턴 추천</h2><p class="panel-subtitle">기업 공식 채용 페이지에서 접수 중인 공고</p></div>
+      <div><h2 class="panel-title">인턴과정 추천</h2><p class="panel-subtitle">학생 트랙과 연계된 현장실습과 인턴십 운영 사례</p></div>
       <a href="${AICMS_INTERNSHIPS}" target="_blank" rel="noopener noreferrer">AICMS 인턴십 현황 ↗</a>
     </div>
     <div id="advisor-internship-results" class="panel-body">${renderInternshipResults(recommendations)}</div>
   </section>`;
 }
 
-function renderInternshipResults({ internships, internshipAlternatives, internshipMessage, internshipCheckIncomplete }) {
-  if (!internships.length) return `<p class="panel-subtitle" role="status">${h(internshipMessage)}</p>`;
-  function renderPosting(item) {
+function renderInternshipResults({ internships, internshipAlternatives }) {
+  function renderProgram(item) {
     const details = [
       ["교육방식", item.trainingFormat],
-      ["담당 업무", item.description],
-      ["지원 자격", item.eligibility],
-      ["근무지", item.location],
-      ["접수 마감", item.deadline]
+      ["실습 내용", item.description],
+      ["참여 대상", item.eligibility]
     ];
     return `<dl class="internship-details internship-overview">
       <div><dt>기업명</dt><dd><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.company)} ↗</a></dd></div>
@@ -5131,18 +5200,17 @@ function renderInternshipResults({ internships, internshipAlternatives, internsh
     <div class="internship-support">
       <dl class="internship-details">${details.filter(([, value]) => value).map(([label, value]) =>
         `<div><dt>${h(label)}</dt><dd>${h(value)}</dd></div>`).join("")}</dl>
-      <div class="badge-row"><span class="badge success">접수 중</span><span class="badge">${h(item.trackName)}</span></div>
+      <div class="badge-row"><span class="badge ${item.related ? "success" : ""}">${item.related ? "트랙 연계" : "탐색 과정"}</span><span class="badge">${h(item.trackName)}</span></div>
     </div>`;
   }
   return `<div class="advisor-activities">
     ${internships.map((item) => `<article class="advisor-activity advisor-internship">
-      ${renderPosting(item)}
+      ${renderProgram(item)}
     </article>`).join("")}
   </div>
-  ${internshipAlternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴 추천">
-    ${internshipAlternatives.map((item) => `<li class="internship-alternative">${renderPosting(item)}</li>`).join("")}
-  </ul>` : ""}
-  ${internshipCheckIncomplete ? `<p class="panel-subtitle internship-source-note" role="status">${h(internshipMessage)}</p>` : ""}`;
+  <ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴과정 추천">
+    ${internshipAlternatives.map((item) => `<li class="internship-alternative">${renderProgram(item)}</li>`).join("")}
+  </ul>`;
 }
 
 function studentAdvisorGuidance(student, priority, activities) {
@@ -5322,7 +5390,7 @@ function advisorGuidanceStorageLabel() {
   return `수정한 문구는 학생별로 ${cloud ? "공유 데이터베이스" : "이 브라우저"}에 저장되며 PDF와 메일에 반영됩니다.`;
 }
 
-function studentReportData(student, availability = { postings: [], status: "loading" }) {
+function studentReportData(student) {
   const ranking = rankCompletionTracks(student);
   const priority = ranking[0];
   const activities = extracurricularRecommendations();
@@ -5331,14 +5399,14 @@ function studentReportData(student, availability = { postings: [], status: "load
   const stages = advisorStageProgress(student, priority.track);
   return {
     student, ranking, priority, activities, guidance, stages,
-    ...internshipRecommendations(student, ranking, availability),
+    ...internshipRecommendations(student, ranking),
     employment: careerRecommendations(student, ranking)
   };
 }
 
 async function prepareStudentReport(student) {
-  const [availability] = await Promise.all([checkInternshipPostings(), prepareCareerRecommendations(student)]);
-  return studentReportData(student, availability);
+  await prepareCareerRecommendations(student);
+  return studentReportData(student);
 }
 
 function openStudentReportEmail() {
@@ -5644,10 +5712,7 @@ function handleAction(target) {
     return;
   }
   if (action === "operations-print") {
-    if (state.view !== "recommend") window.print();
-    else void loadVisibleInternshipRecommendations().then(() => {
-      if (target.isConnected && state.view === "recommend") window.print();
-    });
+    window.print();
     return;
   }
   if (!action) return;

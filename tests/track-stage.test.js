@@ -147,25 +147,26 @@ test("대시보드와 수료 판정에서 2026~2030 사업 연도를 선택할 �
   }
 });
 
-test("인턴 추천은 확인한 공고 중 추천 트랙과 마감 조건이 맞는 항목만 표시한다", () => {
-  const options = {
-    status: "ready",
-    postings: [
-      { company: "지원 가능 기업", title: "AI 인턴", programName: "장기현장실습(II)", organizer: "학점연계", trackIds: ["cloud"], url: "https://example.com/open", closesAt: null, location: "부산" },
-      { company: "마감 기업", title: "AI 인턴", trackIds: ["cloud"], url: "https://example.com/closed", closesAt: "2026-12-22T00:00:00Z" },
-      { company: "다른 트랙 기업", title: "로봇 인턴", trackIds: ["physical"], url: "https://example.com/other", closesAt: null }
-    ]
-  };
-  const recommendations = internshipRecommendations(fixture("cloud", []), [], options, Date.parse("2026-12-23T00:00:00Z"));
-  assert.deepEqual(Array.from(recommendations.internships, (item) => item.company), ["지원 가능 기업"]);
-  const markup = renderInternshipResults(recommendations);
-  assert.match(markup, /접수 중/);
-  assert.match(markup, /<dt>기업명<\/dt><dd><a href="https:\/\/example\.com\/open" [^>]+>지원 가능 기업 ↗<\/a>/);
-  assert.match(markup, /<dt>프로그램<\/dt><dd>장기현장실습\(II\)<\/dd>/);
-  assert.match(markup, /<dt>주관<\/dt><dd><span class="badge">학점연계<\/span><\/dd>/);
-  assert.deepEqual(Array.from(markup.matchAll(/<dt>(.*?)<\/dt>/g), (match) => match[1]),
-    ["기업명", "프로그램", "주관", "교육방식", "근무지", "접수 마감"]);
-  assert.doesNotMatch(markup, /마감 기업|다른 트랙 기업/);
+test("인턴과정 추천은 목표 트랙을 우선하고 탐색 과정으로 9개를 채운다", () => {
+  const completedTrack = [{ track: trackById("fusion"), count: 3 }];
+  for (const trackId of ["cloud", "physical", "generative", "xr", "security", "industry", "fusion", "unassigned"]) {
+    const recommendations = internshipRecommendations(fixture(trackId, []), completedTrack);
+    assert.equal(recommendations.internships.length, 3);
+    assert.equal(recommendations.internshipAlternatives.length, 6);
+    const programs = [...recommendations.internships, ...recommendations.internshipAlternatives];
+    const expectedTrack = trackId === "unassigned" ? "fusion" : trackId;
+    assert.ok(programs[0].trackIds.includes(expectedTrack));
+    assert.equal(programs[0].trackName, trackById(expectedTrack).name);
+    assert.equal(new Set(programs.map((item) => `${item.company}|${item.programName}`)).size, 9);
+    const firstExploration = programs.findIndex((item) => !item.related);
+    assert.ok(firstExploration > 0);
+    assert.ok(programs.slice(firstExploration).every((item) => !item.related));
+    const markup = renderInternshipResults(recommendations);
+    assert.match(markup, /트랙 연계/);
+    assert.match(markup, /탐색 과정/);
+    assert.match(markup, /<dt>기업명<\/dt>[\s\S]*?<dt>프로그램<\/dt>[\s\S]*?<dt>주관<\/dt>/);
+    assert.doesNotMatch(markup, /접수 중|접수 마감/);
+  }
 });
 
 test("초급·중급은 각 단계만으로 이수하고 고급은 세 단계를 모두 요구한다", () => {
