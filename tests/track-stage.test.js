@@ -18,7 +18,7 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
   modules: MODULES, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
-  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks,
+  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, renderDashboardFilters, rankCompletionTracks,
   normalizeStudent, renderTrackApplication, trackById, careerTracks,
   careerResults, careerRecommendations, renderCareerResults
 };`, context);
@@ -26,7 +26,7 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
 const { modules, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
-  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks,
+  renderDashboardJourney, renderDashboard, renderDashboardTrackChart, renderDashboardFilters, rankCompletionTracks,
   normalizeStudent, renderTrackApplication, trackById, careerTracks,
   careerResults, careerRecommendations, renderCareerResults } = context.testing;
 
@@ -107,10 +107,22 @@ test("대표 취업 추천 아래에 중복 없이 추가 직업을 최대 6개 
     const recommendations = careerRecommendations(student, ranked);
     assert.deepEqual(Array.from(recommendations.jobs, (job) => job.id), ["1", "2", "3"]);
     assert.deepEqual(Array.from(recommendations.alternatives, (job) => job.id), ["4", "5", "7", "9", "6", "8"]);
-    assert.match(renderCareerResults(recommendations), /aria-label="추가 취업 추천"/);
+    const additionalMarkup = renderCareerResults(recommendations).split('aria-label="추가 취업 추천"')[1];
+    assert.match(additionalMarkup, /<span title="직업 설명">직업 설명<\/span>/);
     assert.equal(careerRecommendations(student, []).alternatives.length, 6);
   } finally {
     careerResults.clear();
+  }
+});
+
+test("대시보드와 수료 판정에서 2026~2030 사업 연도를 선택할 수 있다", () => {
+  const expectedLabels = ["전체 연도", "2026년 (1차년도)", "2027년 (2차년도)", "2028년 (3차년도)", "2029년 (4차년도)", "2030년 (5차년도)"];
+  for (const [markup, selectId] of [
+    [renderDashboardFilters(), "dashboard-year-filter"],
+    [renderCompletionManagement(), "completion-year-filter"]
+  ]) {
+    const filter = markup.split(`id="${selectId}"`)[1].split("</select>")[0];
+    assert.deepEqual(Array.from(filter.matchAll(/<option\b[^>]*>(.*?)<\/option>/g), (match) => match[1]), expectedLabels);
   }
 });
 

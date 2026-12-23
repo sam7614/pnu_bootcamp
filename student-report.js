@@ -30,7 +30,7 @@ const StudentReport = (() => {
       },
       {
         title: "추가 취업 추천 · 커리어넷",
-        items: (employment.alternatives || []).map(({ title, trackName, url }) => ({ title, details: trackName, url }))
+        items: (employment.alternatives || []).map(({ title, description, url }) => ({ title, details: description, url }))
       }
     ].filter(({ items }) => items.length).map((section) => ({
       ...section,

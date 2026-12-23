@@ -165,7 +165,8 @@ const SAMPLE_TRACK_COMPLETION_RATIOS = {
   industry: [0.5, 0.55, 0.58, 0.62, 0.65],
   fusion: [0.22, 0.28, 0.32, 0.36, 0.4]
 };
-const COMPLETION_YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020];
+const PROGRAM_YEARS = [2026, 2027, 2028, 2029, 2030];
+const COMPLETION_YEARS = [...PROGRAM_YEARS.slice().reverse(), 2025, 2024, 2023, 2022, 2021, 2020];
 const COMPLETION_SEMESTERS = ["1학기", "2학기", "계절학기"];
 
 const SAMPLE_STUDENTS = createSampleStudents();
@@ -1311,8 +1312,7 @@ function renderDashboard() {
 function renderDashboardFilters() {
   return `<div class="filter-group dashboard-filters">
     <select id="dashboard-year-filter" class="select" aria-label="대시보드 연도">
-      ${option("all", "전체 연도", state.dashboardYear)}
-      ${COMPLETION_YEARS.map((year) => option(String(year), `${year}년`, state.dashboardYear)).join("")}
+      ${renderProgramYearOptions()}
     </select>
     <select id="dashboard-semester-filter" class="select" aria-label="대시보드 학기">
       ${option("all", "전체 학기", state.dashboardSemester)}
@@ -1320,6 +1320,12 @@ function renderDashboardFilters() {
     </select>
     <button type="button" class="button secondary" data-action="set-view" data-view="completion">${icon("check")} 수료 판정</button>
   </div>`;
+}
+
+function renderProgramYearOptions() {
+  return option("all", "전체 연도", state.dashboardYear) + PROGRAM_YEARS.map((year, index) =>
+    option(String(year), `${year}년 (${index + 1}차년도)`, state.dashboardYear)
+  ).join("");
 }
 
 function renderDashboardTrackChart(rows) {
@@ -1523,7 +1529,7 @@ function renderCompletionManagement() {
     <div class="completion-heading">
       <div><h3 class="panel-title">초급·중급·고급 수료 현황</h3><p class="panel-subtitle">${h(dashboardTermLabel())} 기준 누적 판정 · 고급 수료는 같은 트랙의 초급·중급·고급 필수 과정을 모두 마쳐야 인정됩니다.</p></div>
       <div class="filter-group">
-        <select id="completion-year-filter" class="select" aria-label="수료 판정 기준 연도">${option("all", "전체 연도", state.dashboardYear)}${COMPLETION_YEARS.map((year) => option(String(year), `${year}년`, state.dashboardYear)).join("")}</select>
+        <select id="completion-year-filter" class="select" aria-label="수료 판정 기준 연도">${renderProgramYearOptions()}</select>
         <select id="completion-semester-filter" class="select" aria-label="수료 판정 기준 학기">${option("all", "전체 학기", state.dashboardSemester)}${COMPLETION_SEMESTERS.map((semester) => option(semester, semester, state.dashboardSemester)).join("")}</select>
       </div>
     </div>
@@ -4912,9 +4918,9 @@ function renderCareerResults(employment) {
       <p>${h(job.description)}</p>
     </article>`).join("")}</div>
     ${employment.alternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 취업 추천">
-      ${employment.alternatives.map(({ title, trackName, url }) => `<li>
+      ${employment.alternatives.map(({ title, description, url }) => `<li>
         <a href="${h(url)}" target="_blank" rel="noopener noreferrer" title="${h(title)}">${h(title)} ↗</a>
-        <span>${h(trackName)}</span>
+        <span title="${h(description)}">${h(description)}</span>
       </li>`).join("")}
     </ul>` : ""}
     ${employment.status === "unavailable" ? '<p class="row-meta">일부 트랙의 직업 정보를 불러오지 못했습니다.</p>' : ""}`;
@@ -6046,7 +6052,7 @@ document.addEventListener("change", async (event) => {
   if (event.target.id === "completion-semester-filter") {
     state.dashboardSemester = event.target.value;
     if (state.dashboardYear === "all" && state.dashboardSemester !== "all") {
-      state.dashboardYear = String(COMPLETION_YEARS[0]);
+      state.dashboardYear = String(PROGRAM_YEARS[0]);
     }
     state.completionPage = 1;
     render();
@@ -6084,7 +6090,7 @@ document.addEventListener("change", async (event) => {
   if (event.target.id === "dashboard-semester-filter") {
     state.dashboardSemester = event.target.value;
     if (state.dashboardYear === "all" && state.dashboardSemester !== "all") {
-      state.dashboardYear = String(COMPLETION_YEARS[0]);
+      state.dashboardYear = String(PROGRAM_YEARS[0]);
     }
     state.dashboardPage = 1;
     state.dashboardCounselingPage = 1;
