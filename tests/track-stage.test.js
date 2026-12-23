@@ -139,6 +139,9 @@ test("인턴 추천은 확인한 공고 중 추천 트랙과 마감 조건이 �
   assert.deepEqual(Array.from(recommendations.internships, (item) => item.company), ["지원 가능 기업"]);
   const markup = renderInternshipResults(recommendations);
   assert.match(markup, /접수 중/);
+  assert.match(markup, /<dt>프로그램<\/dt><dd><a [^>]+>AI 인턴 ↗<\/a>/);
+  assert.match(markup, /<dt>주관<\/dt><dd>지원 가능 기업<\/dd>/);
+  assert.match(markup, /<dt>교육방식<\/dt><dd>공식 공고 확인<\/dd>/);
   assert.doesNotMatch(markup, /마감 기업|다른 트랙 기업/);
 });
 

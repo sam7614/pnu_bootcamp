@@ -25,29 +25,39 @@ const StudentReport = (() => {
     const width = pageWidth - 2 * left;
     const next = priority.pending[0];
     const footerY = 1678;
-    const sectionGap = 24;
+    const dense = internshipAlternatives.length > 3 && (employment.alternatives || []).length > 3;
+    const sectionGap = dense ? 18 : 24;
     const headingHeight = 43;
-    const contentTop = 561;
+    const contentTop = dense ? 550 : 561;
     const occupationLinks = employment.jobs.length ? employment.jobs.slice(0, 3) :
       [{ title: "커리어넷 직업백과", url: employment.source }];
     const recommendationHeight = Math.max(136, 60 + internships.length * 49, 57 + occupationLinks.length * 34);
     const extraColumns = 3;
-    const extraRowHeight = 62;
     const columnGap = 26;
     const columnWidth = (width - (extraColumns - 1) * columnGap) / extraColumns;
     const reportLinks = [];
     const compactSections = [
       {
         title: "추가 인턴 추천 · 접수 확인",
-        items: internshipAlternatives.map(({ company, title, deadline, url }) => ({ title, details: `${deadline} · ${company}`, url }))
+        rowHeight: 83,
+        titleSize: 19,
+        detailSize: 17,
+        items: internshipAlternatives.map(({ company, programName, trainingFormat, deadline, url }) => ({
+          title: `프로그램 ${programName}`,
+          details: [`주관 ${company} · ${deadline}`, `교육방식 ${trainingFormat}`],
+          url
+        }))
       },
       {
         title: "추가 취업 추천 · 커리어넷",
-        items: (employment.alternatives || []).map(({ title, description, url }) => ({ title, details: description, url }))
+        rowHeight: 62,
+        titleSize: 21,
+        detailSize: 19,
+        items: (employment.alternatives || []).map(({ title, description, url }) => ({ title, details: [description], url }))
       }
     ].filter(({ items }) => items.length).map((section) => ({
       ...section,
-      height: headingHeight + Math.ceil(section.items.length / extraColumns) * extraRowHeight - 8
+      height: headingHeight + Math.ceil(section.items.length / extraColumns) * section.rowHeight - 8
     }));
     const extraHeight = compactSections.reduce((height, section) => height + sectionGap + section.height, 0);
 
@@ -113,7 +123,7 @@ const StudentReport = (() => {
     const activityRows = activities.map((activity) => {
       const lines = wrapText(activity.description, 22);
       const description = lines.length > 2 ? [lines[0], lines.slice(1).join(" ")] : lines;
-      return { ...activity, description, height: 55 + description.length * 27 };
+      return { ...activity, description, height: (dense ? 51 : 55) + description.length * 27 };
     });
     const activityHeight = activityRows.reduce((height, row) => height + row.height, headingHeight);
     const guidanceSpace = footerY - contentTop - activityHeight - sectionGap - recommendationHeight - extraHeight - 18;
@@ -206,8 +216,11 @@ const StudentReport = (() => {
     }
     internships.forEach((item, index) => {
       const row = y + 52 + index * 49;
-      linkText(`${item.company} · ${item.title}`, item.url, internshipX, row, 21, internshipTextWidth);
-      text(`${item.trackName} · ${item.deadline}`, internshipX, row + 24, 18, { color: muted, maxWidth: internshipTextWidth });
+      ctx.textAlign = "right";
+      const deadlineWidth = text(item.deadline, internshipX + internshipTextWidth, row + 3, 17, { color: muted });
+      ctx.textAlign = "left";
+      linkText(`프로그램 ${item.programName}`, item.url, internshipX, row, 21, internshipTextWidth - deadlineWidth - 14);
+      text(`주관 ${item.company} · 교육방식 ${item.trainingFormat} · ${item.trackName}`, internshipX, row + 24, 18, { color: muted, maxWidth: internshipTextWidth });
     });
 
     const employmentX = left + internshipWidth + 18;
@@ -224,10 +237,12 @@ const StudentReport = (() => {
       text(section.title, left, y, 25, { weight: 700 });
       section.items.forEach((item, index) => {
         const x = left + (index % extraColumns) * (columnWidth + columnGap);
-        const row = y + headingHeight + Math.floor(index / extraColumns) * extraRowHeight;
+        const row = y + headingHeight + Math.floor(index / extraColumns) * section.rowHeight;
         if (index >= extraColumns && index % extraColumns === 0) box(left, row - 7, width, 1, rule);
-        linkText(item.title, item.url, x, row, 21, columnWidth);
-        text(item.details, x, row + 27, 19, { color: muted, maxWidth: columnWidth });
+        linkText(item.title, item.url, x, row, section.titleSize, columnWidth);
+        item.details.forEach((detail, index) => {
+          text(detail, x, row + 27 + index * 22, section.detailSize, { color: muted, maxWidth: columnWidth });
+        });
       });
       y += section.height;
     }

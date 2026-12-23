@@ -1973,7 +1973,24 @@ button {
 .advisor-activity h3 a { font-size: 15px; }
 .advisor-activity p { font-size: 13px; line-height: 1.55; }
 .advisor-activity .row-meta { margin-top: auto; }
-.advisor-internship > a { align-self: flex-start; }
+.internship-details {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.internship-details > div {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  gap: 5px;
+}
+
+.internship-details dt { color: var(--muted); font-weight: 700; }
+.internship-details dd { margin: 0; overflow-wrap: anywhere; }
+.internship-details a { font-weight: 800; }
+
 .advisor-recommendation-alternatives {
   margin: 14px 0 0;
   padding: 0;
@@ -1986,12 +2003,14 @@ button {
   border-top: 1px solid var(--line);
 }
 
-.advisor-recommendation-alternatives li > * {
+.advisor-recommendation-alternatives li > :not(.internship-details) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.advisor-recommendation-alternatives .internship-details { font-size: 13px; }
 
 .advisor-recommendation-alternatives span {
   margin-top: 2px;

@@ -2,12 +2,15 @@ const knownPostings = [
   {
     url: "https://genon.ninehire.site/job_posting/uIRXtx5v",
     trackIds: ["generative", "cloud", "fusion"],
+    trainingFormat: "GenOS·LLM 프로젝트 실무 (6개월)",
     description: "생성형 AI 플랫폼 운영과 LLM 에이전트 개발",
     eligibility: "학사 이상 · 2027년 2월 졸업예정자 지원 가능"
   },
   {
     url: "https://goodaiglobal.ninehire.site/job_posting/QHucpfDq",
     trackIds: ["generative", "industry", "cloud", "fusion"],
+    programName: "2027 글로벌 뷰티 인턴십 · AI 개발",
+    trainingFormat: "AX센터 AI 개발 실무 (6개월)",
     description: "AI 업무 자동화 도구와 사내 웹서비스 개발",
     eligibility: "관련 분야 학사 이상(졸업 예정 포함) 또는 이에 준하는 개발 경험"
   }
