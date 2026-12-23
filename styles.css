@@ -1020,11 +1020,15 @@ button {
   vertical-align: middle;
 }
 
+.operations-track-label,
+.curriculum-track-option {
+  color: var(--text);
+  color: color-mix(in srgb, var(--track-color) 40%, var(--text));
+}
+
 .operations-track-label {
   display: grid;
   gap: 4px;
-  color: var(--text);
-  color: color-mix(in srgb, var(--track-color) 40%, var(--text));
   font-size: clamp(18px, 1.55vw, 23px);
   font-weight: 800;
   line-height: 1.2;
@@ -4210,6 +4214,45 @@ button {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.curriculum-track-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.curriculum-track-option {
+  min-height: 50px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-color: color-mix(in srgb, currentColor 34%, var(--surface));
+  border-radius: 12px;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--track-color) 9%, var(--surface));
+  font-size: clamp(20px, 1.5vw, 24px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.curriculum-track-option:hover {
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--track-color) 16%, var(--surface));
+}
+
+.curriculum-track-option[aria-pressed="true"] {
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--track-color) 21%, var(--surface));
+  box-shadow: inset 0 -3px currentColor;
+}
+
+@media (max-width: 600px) {
+  .curriculum-track-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .curriculum-track-option { padding-inline: 8px; }
 }
 
 .reference-image {

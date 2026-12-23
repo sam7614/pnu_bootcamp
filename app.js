@@ -4667,13 +4667,12 @@ function renderModuleCheck(student, m) {
 
 function renderCurriculum() {
   const selected = state.trackFilter === "all" ? TRACKS : TRACKS.filter((t) => t.id === state.trackFilter);
+  const menu = [{ id: "all", name: "전체", color: "var(--primary)" }, ...TRACKS];
   return `
     <section class="view">
-      <div class="toolbar">
-        <div class="track-filter-grid">
-          <button class="segment ${state.trackFilter === "all" ? "is-active" : ""}" data-action="set-track-filter" data-track="all">전체</button>
-          ${TRACKS.map((t) => `<button class="segment ${state.trackFilter === t.id ? "is-active" : ""}" data-action="set-track-filter" data-track="${h(t.id)}">${h(t.name)}</button>`).join("")}
-        </div>
+      <div class="curriculum-track-menu" role="group" aria-label="트랙맵 트랙 선택">
+        ${menu.map((track) => `<button type="button" class="curriculum-track-option" style="--track-color:${track.color}"
+          data-action="set-track-filter" data-track="${h(track.id)}" aria-pressed="${state.trackFilter === track.id}">${h(track.name)}</button>`).join("")}
       </div>
       <details class="panel operations-details">
         <summary>부트캠프 트랙별 이수체계도 원본</summary>
@@ -5785,6 +5784,9 @@ function handleAction(target) {
   if (action === "set-track-filter") {
     state.trackFilter = target.dataset.track;
     render();
+    if (target.classList.contains("curriculum-track-option")) {
+      document.querySelector('.curriculum-track-menu [aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
   }
 
   if (action === "set-history-term") {
