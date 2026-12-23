@@ -4757,6 +4757,16 @@ const INTERNSHIP_DEADLINE_FORMAT = new Intl.DateTimeFormat("ko-KR", {
 let internshipRequest;
 
 const CAREERNET_JOB_LIST = "https://www.career.go.kr/cnet/app/base/job/jobList.m";
+const CAREER_EMPLOYERS = {
+  medical: { name: "이지케어텍", url: "https://ezcaretech.career.greetinghr.com/ko/home", roles: /의료정보|의료\s*AI|헬스케어/ },
+  security: { name: "안랩", url: "https://ahnlab.recruiter.co.kr/career/Recruit", roles: /정보보호|정보보안|사이버보안|보안\s*(?:개발|분석|엔지니어|전문가)/ },
+  industry: { name: "포스코DX", url: "https://www.poscodx.com/kor/", page: "홈페이지", roles: /스마트\s*(?:공장|팩토리)|산업공학|산업용\s*로봇|생산관리|공정\s*자동화/ },
+  physical: { name: "로보티즈", url: "https://robotisrecruiter.ninehire.site/jobs", roles: /로봇\s*(?:연구|개발|엔지니어)|메카트로닉스|임베디드/ },
+  generative: { name: "업스테이지", url: "https://careers.upstage.ai/ko/upstage", roles: /인공지능|생성형|신경회로망|자연어|감성인식|머신러닝|딥러닝/ },
+  xr: { name: "스코넥", url: "https://www.skonec.com/careers/apply/", roles: /가상현실|증강현실|홀로그램|게임|컴퓨터\s*그래픽|특수효과/ },
+  cloud: { name: "네이버클라우드", url: "https://recruit.navercloudcorp.com/rcrt/list.do?lang=ko", roles: /클라우드|네트워크|통신망|시스템\s*엔지니어|데이터베이스|시스템소프트웨어/ },
+  fusion: { name: "LG CNS", url: "https://www.lgcns.com/kr/careers/apply", roles: /빅\s*데이터|데이터\s*(?:분석|마이너|과학)|정보시스템|고객관리시스템|IT\s*컨설턴트/ }
+};
 const careerResults = new Map();
 
 function careerTracks(student, ranking) {
@@ -4770,9 +4780,18 @@ function careerTracks(student, ranking) {
 function careerRecommendations(student, ranking) {
   const tracks = careerTracks(student, ranking);
   const entries = tracks.map((track) => careerResults.get(track.id));
-  const jobsByTrack = tracks.map((track, index) => (entries[index]?.jobs || []).map((job) => ({
-    ...job, trackName: track.name, url: `https://www.career.go.kr/cnet/app/base/job/jobView.m?SEQ=${job.id}`
-  })));
+  const jobsByTrack = tracks.map((track, index) => (entries[index]?.jobs || []).map((job) => {
+    const roleEmployer = Object.values(CAREER_EMPLOYERS).find((employer) => employer.roles.test(job.title));
+    const employer = roleEmployer || CAREER_EMPLOYERS[track.id];
+    return {
+      ...job,
+      trackName: track.name,
+      company: employer.name,
+      companyPage: employer.page || "채용",
+      trackEmployer: !roleEmployer,
+      url: employer.url
+    };
+  }));
   const seenIds = new Set();
   const seenTitles = new Set();
   function nextJob(trackJobs) {
@@ -4843,16 +4862,23 @@ function loadVisibleCareerRecommendations() {
 }
 
 function renderCareerResults(employment) {
+  function renderCompanyLink(job) {
+    const destination = `${job.company} ${job.companyPage} ↗`;
+    return `<a class="career-company-link" href="${h(job.url)}" target="_blank" rel="noopener noreferrer">
+      <strong title="${h(job.title)}">${h(job.title)}</strong>
+      <small>${job.trackEmployer ? "트랙 관련 기업 · " : ""}${h(destination)}</small>
+    </a>`;
+  }
   if (employment.jobs.length) {
     return `<div class="advisor-activities">${employment.jobs.map((job) => `<article class="advisor-activity">
       <p class="row-meta">${h(job.trackName)}</p>
-      <h3><a href="${h(job.url)}" target="_blank" rel="noopener noreferrer">${h(job.title)} ↗</a></h3>
+      <h3>${renderCompanyLink(job)}</h3>
       <p>${h(job.description)}</p>
     </article>`).join("")}</div>
     ${employment.alternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 취업 추천">
-      ${employment.alternatives.map(({ title, description, url }) => `<li>
-        <a href="${h(url)}" target="_blank" rel="noopener noreferrer" title="${h(title)}">${h(title)} ↗</a>
-        <span title="${h(description)}">${h(description)}</span>
+      ${employment.alternatives.map((job) => `<li>
+        ${renderCompanyLink(job)}
+        <span title="${h(job.description)}">${h(job.description)}</span>
       </li>`).join("")}
     </ul>` : ""}
     ${employment.status === "unavailable" ? '<p class="row-meta">일부 트랙의 직업 정보를 불러오지 못했습니다.</p>' : ""}`;
@@ -5169,7 +5195,7 @@ ${h(guidance)}</textarea>
     </section>
     ${renderAdvisorInternships(report)}
     <section class="panel advisor-career">
-      <div class="panel-header"><div><h2 class="panel-title">${employment.title}</h2><p class="panel-subtitle">이수 상위 트랙을 기준으로 커리어넷 직업을 찾습니다.</p></div>
+      <div class="panel-header"><div><h2 class="panel-title">${employment.title}</h2><p class="panel-subtitle">이수 상위 트랙의 관련 직업과 기업을 살펴보세요.</p></div>
         <a href="${CAREERNET_JOB_LIST}" target="_blank" rel="noopener noreferrer">커리어넷 직업백과 ↗</a></div>
       <div id="advisor-career-results" class="panel-body">${renderCareerResults(employment)}</div>
     </section>

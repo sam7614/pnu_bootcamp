@@ -29,9 +29,11 @@ const StudentReport = (() => {
     const sectionGap = dense ? 18 : 24;
     const headingHeight = 43;
     const contentTop = dense ? 550 : 561;
+    const occupationTitle = ({ title, company }) => company ? `${company} · ${title}` : title;
     const occupationLinks = employment.jobs.length ? employment.jobs.slice(0, 3) :
       [{ title: "커리어넷 직업백과", url: employment.source }];
-    const recommendationHeight = Math.max(136, 60 + internships.length * 49, 57 + occupationLinks.length * 34);
+    const occupationRowHeight = 46;
+    const recommendationHeight = Math.max(136, 60 + internships.length * 49, 57 + occupationLinks.length * occupationRowHeight);
     const extraColumns = 3;
     const columnGap = 26;
     const columnWidth = (width - (extraColumns - 1) * columnGap) / extraColumns;
@@ -49,11 +51,11 @@ const StudentReport = (() => {
         }))
       },
       {
-        title: "추가 취업 추천 · 커리어넷",
+        title: "추가 취업 추천",
         rowHeight: 62,
         titleSize: 21,
         detailSize: 19,
-        items: (employment.alternatives || []).map(({ title, description, url }) => ({ title, details: [description], url }))
+        items: (employment.alternatives || []).map((job) => ({ title: occupationTitle(job), details: [job.description], url: job.url }))
       }
     ].filter(({ items }) => items.length).map((section) => ({
       ...section,
@@ -93,9 +95,10 @@ const StudentReport = (() => {
       return ctx.measureText(displayed).width;
     }
 
-    function linkText(value, url, x, y, size, maxWidth = width) {
-      const linkWidth = text(value, x, y, size, { color: accent, weight: 700, maxWidth, suffix: " ↗" });
-      reportLinks.push({ url, x, y, width: linkWidth, height: size + 4 });
+    function linkText(value, url, x, y, size, maxWidth = width, caption = "") {
+      const titleWidth = text(value, x, y, size, { color: accent, weight: 700, maxWidth, suffix: " ↗" });
+      const captionWidth = caption ? text(caption, x, y + 23, 17, { color: muted, maxWidth }) : 0;
+      reportLinks.push({ url, x, y, width: Math.max(titleWidth, captionWidth), height: caption ? 42 : size + 4 });
     }
 
     function wrapText(value, size, maxWidth = width) {
@@ -228,7 +231,8 @@ const StudentReport = (() => {
     box(employmentX, y, employmentWidth, recommendationHeight, cardColor, 14);
     text(employment.title, employmentX + cardPadding, y + 15, 25, { weight: 700, maxWidth: employmentWidth - 2 * cardPadding });
     occupationLinks.forEach((item, index) => {
-      linkText(item.title, item.url, employmentX + cardPadding, y + 52 + index * 34, 21, employmentWidth - 2 * cardPadding);
+      linkText(item.title, item.url, employmentX + cardPadding, y + 52 + index * occupationRowHeight,
+        21, employmentWidth - 2 * cardPadding, item.company);
     });
 
     y += recommendationHeight;

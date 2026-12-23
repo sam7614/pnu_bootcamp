@@ -2033,6 +2033,14 @@ button {
 .advisor-guidance-print { display: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .advisor-handout [role="status"]:empty { display: none; }
 .advisor-career p { margin: 7px 0 0; }
+.career-company-link { display: block; }
+.career-company-link strong,
+.career-company-link small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.career-company-link small { margin-top: 2px; font-size: 13px; font-weight: 700; }
 .advisor-delivery { margin-top: 10px; flex-wrap: wrap; }
 .student-report-dialog {
   width: min(510px, calc(100vw - 24px));

@@ -115,6 +115,27 @@ test("대표 취업 추천 아래에 중복 없이 추가 직업을 최대 6개 
   }
 });
 
+test("취업 추천은 직업과 연결된 기업의 공식 페이지를 사용한다", () => {
+  careerResults.set("cloud", { status: "ready", jobs: [
+    { id: "430", title: "네트워크엔지니어" },
+    { id: "435", title: "정보보호전문가" },
+    { id: "467", title: "의료정보시스템개발자" },
+    { id: "99", title: "기타 직업" }
+  ] });
+  try {
+    const employment = careerRecommendations(fixture("cloud", []), []);
+    assert.equal(employment.jobs[0].company, "네이버클라우드");
+    assert.deepEqual(Array.from(employment.alternatives, (job) => job.company), ["안랩", "이지케어텍", "네이버클라우드"]);
+    const markup = renderCareerResults(employment);
+    assert.match(markup, /href="https:\/\/recruit\.navercloudcorp\.com\/rcrt\/list\.do\?lang=ko"/);
+    assert.match(markup, /href="https:\/\/ahnlab\.recruiter\.co\.kr\/career\/Recruit"/);
+    assert.match(markup, /트랙 관련 기업 · 네이버클라우드 채용/);
+    assert.doesNotMatch(markup, /career\.go\.kr/);
+  } finally {
+    careerResults.clear();
+  }
+});
+
 test("대시보드와 수료 판정에서 2026~2030 사업 연도를 선택할 수 있다", () => {
   const expectedLabels = ["전체 연도", "2026년 (1차년도)", "2027년 (2차년도)", "2028년 (3차년도)", "2029년 (4차년도)", "2030년 (5차년도)"];
   for (const [markup, selectId] of [
