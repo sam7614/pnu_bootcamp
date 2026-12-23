@@ -4832,13 +4832,27 @@ function careerTracks(student, ranking) {
 function careerRecommendations(student, ranking) {
   const tracks = careerTracks(student, ranking);
   const entries = tracks.map((track) => careerResults.get(track.id));
-  const seen = new Set();
-  const jobs = tracks.flatMap((track, index) => {
-    const job = entries[index]?.jobs?.find((item) => !seen.has(item.id));
-    if (!job) return [];
-    seen.add(job.id);
-    return [{ ...job, trackName: track.name, url: `https://www.career.go.kr/cnet/app/base/job/jobView.m?SEQ=${job.id}` }];
-  });
+  const jobsByTrack = tracks.map((track, index) => (entries[index]?.jobs || []).map((job) => ({
+    ...job, trackName: track.name, url: `https://www.career.go.kr/cnet/app/base/job/jobView.m?SEQ=${job.id}`
+  })));
+  const seenIds = new Set();
+  const seenTitles = new Set();
+  function nextJob(trackJobs) {
+    const job = trackJobs.find((item) => !seenIds.has(item.id) && !seenTitles.has(item.title));
+    if (job) {
+      seenIds.add(job.id);
+      seenTitles.add(job.title);
+    }
+    return job;
+  }
+
+  const jobs = jobsByTrack.map(nextJob).filter(Boolean);
+  const alternatives = [];
+  while (alternatives.length < 6) {
+    const nextRow = jobsByTrack.map(nextJob).filter(Boolean);
+    if (!nextRow.length) break;
+    alternatives.push(...nextRow);
+  }
   const messages = {
     "missing-key": "인증키 등록 후 관련 직업을 불러옵니다.",
     unavailable: "커리어넷 직업 정보를 불러오지 못했습니다.",
@@ -4848,7 +4862,7 @@ function careerRecommendations(student, ranking) {
   };
   const statuses = entries.map((entry) => entry?.status || "loading");
   const status = ["loading", "missing-key", "unavailable", "offline"].find((value) => statuses.includes(value)) || "empty";
-  return { title: "취업 추천 직업", jobs, status, message: messages[status], source: CAREERNET_JOB_LIST };
+  return { title: "취업 추천 직업", jobs, alternatives: alternatives.slice(0, 6), status, message: messages[status], source: CAREERNET_JOB_LIST };
 }
 
 function fetchCareerTrack(track) {
@@ -4896,7 +4910,14 @@ function renderCareerResults(employment) {
       <p class="row-meta">${h(job.trackName)}</p>
       <h3><a href="${h(job.url)}" target="_blank" rel="noopener noreferrer">${h(job.title)} ↗</a></h3>
       <p>${h(job.description)}</p>
-    </article>`).join("")}</div>${employment.status === "unavailable" ? '<p class="row-meta">일부 트랙의 직업 정보를 불러오지 못했습니다.</p>' : ""}`;
+    </article>`).join("")}</div>
+    ${employment.alternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 취업 추천">
+      ${employment.alternatives.map(({ title, trackName, url }) => `<li>
+        <a href="${h(url)}" target="_blank" rel="noopener noreferrer" title="${h(title)}">${h(title)} ↗</a>
+        <span>${h(trackName)}</span>
+      </li>`).join("")}
+    </ul>` : ""}
+    ${employment.status === "unavailable" ? '<p class="row-meta">일부 트랙의 직업 정보를 불러오지 못했습니다.</p>' : ""}`;
   }
   return `<p class="panel-subtitle" role="status">${h(employment.message)}</p>
     ${employment.status === "unavailable" ? '<button type="button" class="button secondary" data-action="career-retry">다시 조회</button>' : ""}`;
@@ -5106,7 +5127,7 @@ function renderAdvisorInternships(internships, alternatives) {
           <a href="${h(item.notice)}" target="_blank" rel="noopener noreferrer">당시 부산대 모집 공고 ↗</a>
         </article>`).join("")}
       </div>
-      ${alternatives.length ? `<ul class="advisor-activities advisor-internship-alternatives" aria-label="추가 인턴 추천">
+      ${alternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴 추천">
         ${alternatives.map(({ company, details, url }) => `<li>
             <a href="${h(url)}" target="_blank" rel="noopener noreferrer" title="${h(company)}">${h(company)} ↗</a>
             <span title="${h(details)}">${h(details)}</span>

@@ -23,7 +23,20 @@ const StudentReport = (() => {
     const recommendationTopOffset = 17;
     const extraColumns = 3;
     const extraRowHeight = 40;
-    const extraHeight = internshipAlternatives.length ? 34 + Math.ceil(internshipAlternatives.length / extraColumns) * extraRowHeight : 0;
+    const compactSections = [
+      {
+        title: "추가 인턴 추천 · AICMS 참여 이력",
+        items: internshipAlternatives.map(({ company, details, url }) => ({ title: company, details, url }))
+      },
+      {
+        title: "추가 취업 추천 · 커리어넷",
+        items: (employment.alternatives || []).map(({ title, trackName, url }) => ({ title, details: trackName, url }))
+      }
+    ].filter(({ items }) => items.length).map((section) => ({
+      ...section,
+      height: 34 + Math.ceil(section.items.length / extraColumns) * extraRowHeight
+    }));
+    const extraHeight = compactSections.reduce((height, section) => height + section.height, 0);
 
     function box(x, y, w, height, color, radius = 0) {
       ctx.fillStyle = color;
@@ -74,47 +87,47 @@ const StudentReport = (() => {
 
     box(0, 0, canvas.width, canvas.height, "#fcf8f1");
     box(0, 0, canvas.width, 16, "#18796b");
-    text("부산대학교 AI 부트캠프", left, 104, 24, { weight: 700, color: "#176658" });
-    text("학생 추천 레포트", left, 184, 62, { weight: 700 });
-    text(`${student.name} 학생 · ${student.major} · ${student.grade}학년`, left, 236, 29, { color: muted });
+    text("부산대학교 AI 부트캠프", left, 84, 24, { weight: 700, color: "#176658" });
+    text("학생 추천 레포트", left, 152, 62, { weight: 700 });
+    text(`${student.name} 학생 · ${student.major} · ${student.grade}학년`, left, 202, 29, { color: muted });
 
-    box(left, 282, width, 332, "#155b50", 24);
-    text(priority.count ? "우선 추천 트랙" : "우선 탐색 트랙", 112, 345, 25, { color: "#d1f1e7", weight: 700 });
-    text(priority.track.name, 112, 416, 49, { color: "#fff", weight: 700, maxWidth: 740 });
-    text(`필수 모듈 ${priority.count}/${priority.total}개 이수 · ${priority.pending.length}개 남음`, 112, 474, 27, { color: "#fff", maxWidth: 740 });
-    text(next ? `우선 확인할 과정 · ${next.title} (${next.stage})` : "필수 모듈 이수 완료 · 공식 수료 신청 요건 확인", 112, 561, 25, { color: "#fff", weight: 700, maxWidth: 740 });
+    box(left, 241, width, 286, "#155b50", 24);
+    text(priority.count ? "우선 추천 트랙" : "우선 탐색 트랙", 112, 295, 25, { color: "#d1f1e7", weight: 700 });
+    text(priority.track.name, 112, 358, 49, { color: "#fff", weight: 700, maxWidth: 740 });
+    text(`필수 모듈 ${priority.count}/${priority.total}개 이수 · ${priority.pending.length}개 남음`, 112, 410, 27, { color: "#fff", maxWidth: 740 });
+    text(next ? `우선 확인할 과정 · ${next.title} (${next.stage})` : "필수 모듈 이수 완료 · 공식 수료 신청 요건 확인", 112, 479, 25, { color: "#fff", weight: 700, maxWidth: 740 });
     ctx.lineWidth = 12;
     ctx.lineCap = "round";
     ctx.strokeStyle = "#518d81";
     ctx.beginPath();
-    ctx.arc(1003, 447, 83, 0, 2 * Math.PI);
+    ctx.arc(1003, 384, 83, 0, 2 * Math.PI);
     ctx.stroke();
     if (priority.progress > 0) {
       ctx.strokeStyle = "#acf0d6";
       ctx.beginPath();
-      ctx.arc(1003, 447, 83, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * priority.progress);
+      ctx.arc(1003, 384, 83, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * priority.progress);
       ctx.stroke();
     }
     ctx.textAlign = "center";
-    text(`${priority.rate}%`, 1003, 456, 47, { color: "#fff", weight: 700 });
-    text("필수 모듈 이수", 1003, 489, 18, { color: "#d1f1e7" });
+    text(`${priority.rate}%`, 1003, 393, 47, { color: "#fff", weight: 700 });
+    text("필수 모듈 이수", 1003, 426, 18, { color: "#d1f1e7" });
     ctx.textAlign = "left";
 
     stages.forEach(({ stage, count, total }, index) => {
       const x = left + index * 369;
-      box(x, 648, 358, 103, "#edf1e8", 12);
-      text(stage, x + 18, 683, 23, { weight: 700 });
+      box(x, 550, 358, 103, "#edf1e8", 12);
+      text(stage, x + 18, 585, 23, { weight: 700 });
       ctx.textAlign = "right";
-      text(total ? `${count}/${total}개` : "해당 없음", x + 340, 683, 21, { color: muted });
+      text(total ? `${count}/${total}개` : "해당 없음", x + 340, 585, 21, { color: muted });
       ctx.textAlign = "left";
-      box(x + 18, 713, 322, 10, "#d6dfd4", 5);
-      if (count) box(x + 18, 713, 322 * count / total, 10, "#18796b", 5);
+      box(x + 18, 615, 322, 10, "#d6dfd4", 5);
+      if (count) box(x + 18, 615, 322 * count / total, 10, "#18796b", 5);
     });
 
-    let y = 802;
+    let y = 688;
     if (guidance.trim()) {
-      text("교수자 안내", left, 816, 32, { weight: 700 });
-      const guidanceStart = 859;
+      text("교수자 안내", left, 702, 32, { weight: 700 });
+      const guidanceStart = 745;
       const remainingHeight = 22 + 39 + activities.length * activityRowHeight + 14 + recommendationHeight - recommendationTopOffset + extraHeight;
       const guidanceSpace = footerY - 24 - remainingHeight - guidanceStart;
       const layout = [23, 21, 19].map((size) => ({
@@ -168,19 +181,20 @@ const StudentReport = (() => {
       reportLinks.push({ url: item.url, top: row - 19, x: employmentX + 20, width: Math.min(ctx.measureText(title).width, 313) });
     });
 
-    if (internshipAlternatives.length) {
-      const extraTop = y + recommendationHeight - recommendationTopOffset;
-      const columnGap = 16;
-      const columnWidth = (width - (extraColumns - 1) * columnGap) / extraColumns;
-      text("추가 인턴 추천 · AICMS 참여 이력", left, extraTop + 25, 21, { weight: 700 });
-      internshipAlternatives.forEach((item, index) => {
+    let extraTop = y + recommendationHeight - recommendationTopOffset;
+    const columnGap = 16;
+    const columnWidth = (width - (extraColumns - 1) * columnGap) / extraColumns;
+    for (const section of compactSections) {
+      text(section.title, left, extraTop + 25, 21, { weight: 700 });
+      section.items.forEach((item, index) => {
         const x = left + (index % extraColumns) * (columnWidth + columnGap);
         const row = extraTop + 50 + Math.floor(index / extraColumns) * extraRowHeight;
-        const title = `${item.company} ↗`;
+        const title = `${item.title} ↗`;
         text(title, x, row, 19, { color: "#176658", weight: 700, maxWidth: columnWidth });
         reportLinks.push({ url: item.url, top: row - 19, x, width: Math.min(ctx.measureText(title).width, columnWidth) });
         text(item.details, x, row + 19, 17, { color: muted, maxWidth: columnWidth });
       });
+      extraTop += section.height;
     }
 
     box(left, footerY, width, 2, "#d8cbb9");

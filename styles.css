@@ -1970,26 +1970,26 @@ button {
 .advisor-activity p { font-size: 13px; line-height: 1.55; }
 .advisor-activity .row-meta { margin-top: auto; }
 .advisor-internship > a { align-self: flex-start; }
-.advisor-internship-alternatives {
+.advisor-recommendation-alternatives {
   margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.advisor-internship-alternatives li {
+.advisor-recommendation-alternatives li {
   min-width: 0;
   padding-top: 9px;
   border-top: 1px solid var(--line);
 }
 
-.advisor-internship-alternatives li > * {
+.advisor-recommendation-alternatives li > * {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.advisor-internship-alternatives span {
+.advisor-recommendation-alternatives span {
   margin-top: 2px;
   color: var(--muted);
   font-size: 13px;
@@ -4837,6 +4837,7 @@ button {
 
   .advisor-activities { grid-template-columns: minmax(0, 1fr); }
   .advisor-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .advisor-recommendation-alternatives { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .advisor-track-chart { grid-column: 1 / -1; }
   .advisor-report .recommendation-feature,
   .operations-report .recommendation-feature {

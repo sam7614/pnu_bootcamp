@@ -19,14 +19,16 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
   renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks,
-  normalizeStudent, renderTrackApplication, trackById, careerTracks
+  normalizeStudent, renderTrackApplication, trackById, careerTracks,
+  careerResults, careerRecommendations, renderCareerResults
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
   renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks,
-  normalizeStudent, renderTrackApplication, trackById, careerTracks } = context.testing;
+  normalizeStudent, renderTrackApplication, trackById, careerTracks,
+  careerResults, careerRecommendations, renderCareerResults } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -88,6 +90,28 @@ test("목표 트랙이 미지정이면 가장 적합한 트랙으로 취업 추�
 
   ranking[0].count = 1;
   assert.deepEqual(Array.from(careerTracks(fixture("cloud", []), ranking)), [industry]);
+});
+
+test("대표 취업 추천 아래에 중복 없이 추가 직업을 최대 6개 표시한다", () => {
+  const tracks = ["cloud", "physical", "industry"].map(trackById);
+  const fixtureJobs = (ids) => ids.map((id) => ({ id: String(id), title: `테스트 직업 ${id}`, description: "직업 설명" }));
+  const listings = [[1, 2, 3, 4, 9, 10, 11], [1, 2, 5, 6], [1, 2, 3, 7, 8]];
+
+  try {
+    tracks.forEach((track, index) => {
+      careerResults.set(track.id, { status: "ready", jobs: fixtureJobs(listings[index]) });
+    });
+    careerResults.get("physical").jobs.unshift({ id: "12", title: "테스트 직업 1", description: "같은 직업명" });
+    const student = fixture("cloud", []);
+    const ranked = tracks.map((track) => ({ track, count: 1 }));
+    const recommendations = careerRecommendations(student, ranked);
+    assert.deepEqual(Array.from(recommendations.jobs, (job) => job.id), ["1", "2", "3"]);
+    assert.deepEqual(Array.from(recommendations.alternatives, (job) => job.id), ["4", "5", "7", "9", "6", "8"]);
+    assert.match(renderCareerResults(recommendations), /aria-label="추가 취업 추천"/);
+    assert.equal(careerRecommendations(student, []).alternatives.length, 6);
+  } finally {
+    careerResults.clear();
+  }
 });
 
 test("초급·중급은 각 단계만으로 이수하고 고급은 세 단계를 모두 요구한다", () => {
