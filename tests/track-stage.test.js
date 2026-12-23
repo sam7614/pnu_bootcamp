@@ -20,7 +20,7 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
   renderDashboardJourney, renderDashboard, renderDashboardTrackChart, renderDashboardFilters, rankCompletionTracks,
   normalizeStudent, renderTrackApplication, trackById, careerTracks,
-  careerResults, careerRecommendations, renderCareerResults
+  careerResults, careerRecommendations, renderCareerResults, internshipRecommendations, renderInternshipResults
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
@@ -28,7 +28,7 @@ const { modules, state, trackStageOwnModules, operationsProgress,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
   renderDashboardJourney, renderDashboard, renderDashboardTrackChart, renderDashboardFilters, rankCompletionTracks,
   normalizeStudent, renderTrackApplication, trackById, careerTracks,
-  careerResults, careerRecommendations, renderCareerResults } = context.testing;
+  careerResults, careerRecommendations, renderCareerResults, internshipRecommendations, renderInternshipResults } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -124,6 +124,22 @@ test("대시보드와 수료 판정에서 2026~2030 사업 연도를 선택할 �
     const filter = markup.split(`id="${selectId}"`)[1].split("</select>")[0];
     assert.deepEqual(Array.from(filter.matchAll(/<option\b[^>]*>(.*?)<\/option>/g), (match) => match[1]), expectedLabels);
   }
+});
+
+test("인턴 추천은 확인한 공고 중 추천 트랙과 마감 조건이 맞는 항목만 표시한다", () => {
+  const options = {
+    status: "ready",
+    postings: [
+      { company: "지원 가능 기업", title: "AI 인턴", trackIds: ["cloud"], url: "https://example.com/open", closesAt: null },
+      { company: "마감 기업", title: "AI 인턴", trackIds: ["cloud"], url: "https://example.com/closed", closesAt: "2026-12-22T00:00:00Z" },
+      { company: "다른 트랙 기업", title: "로봇 인턴", trackIds: ["physical"], url: "https://example.com/other", closesAt: null }
+    ]
+  };
+  const recommendations = internshipRecommendations(fixture("cloud", []), [], options, Date.parse("2026-12-23T00:00:00Z"));
+  assert.deepEqual(Array.from(recommendations.internships, (item) => item.company), ["지원 가능 기업"]);
+  const markup = renderInternshipResults(recommendations);
+  assert.match(markup, /접수 중/);
+  assert.doesNotMatch(markup, /마감 기업|다른 트랙 기업/);
 });
 
 test("초급·중급은 각 단계만으로 이수하고 고급은 세 단계를 모두 요구한다", () => {

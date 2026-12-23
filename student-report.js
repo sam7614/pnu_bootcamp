@@ -5,7 +5,7 @@ const StudentReport = (() => {
   const attachmentName = "student-recommendation.pdf";
   let googleClientScript;
 
-  function makePdf({ student, priority, activities, guidance, stages, internships, internshipAlternatives = [], employment }) {
+  function makePdf({ student, priority, activities, guidance, stages, internships, internshipAlternatives = [], internshipMessage, employment }) {
     const { jsPDF } = window.jspdf;
     const canvas = document.createElement("canvas");
     canvas.width = 1240;
@@ -25,8 +25,8 @@ const StudentReport = (() => {
     const extraRowHeight = 40;
     const compactSections = [
       {
-        title: "추가 인턴 추천 · AICMS 참여 이력",
-        items: internshipAlternatives.map(({ company, details, url }) => ({ title: company, details, url }))
+        title: "추가 인턴 추천 · 접수 확인",
+        items: internshipAlternatives.map(({ company, title, deadline, url }) => ({ title: `${company} · ${title}`, details: deadline, url }))
       },
       {
         title: "추가 취업 추천 · 커리어넷",
@@ -157,16 +157,16 @@ const StudentReport = (() => {
 
     y += 14;
     box(left, y - recommendationTopOffset, 727, recommendationHeight, "#f1e9dc", 12);
-    text("인턴 추천 · 이전 모집 사례", left + 20, y + 17, 25, { weight: 700 });
+    text("인턴 추천 · 접수 확인", left + 20, y + 17, 25, { weight: 700 });
     if (!internships.length) {
-      text("이수 기록이 등록되면 관련 인턴 후보가 표시됩니다.", left + 20, y + 57, 20, { maxWidth: 687 });
+      text(internshipMessage, left + 20, y + 57, 20, { maxWidth: 687 });
     }
     internships.forEach((item, index) => {
       const row = y + 47 + index * 40;
-      const title = `${item.company} · ${item.trackName} ↗`;
+      const title = `${item.company} · ${item.title} ↗`;
       text(title, left + 20, row, 21, { color: "#176658", weight: 700, maxWidth: 687 });
       reportLinks.push({ url: item.url, top: row - 21, x: left + 20, width: Math.min(ctx.measureText(title).width, 687) });
-      text(`당시 ${item.quota} · ${item.period} · 취업 연계 미기재`, left + 20, row + 20, 17, { color: muted, maxWidth: 687 });
+      text(`${item.trackName} · ${item.deadline}`, left + 20, row + 20, 17, { color: muted, maxWidth: 687 });
     });
 
     const employmentX = left + 743;

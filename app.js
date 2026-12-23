@@ -966,6 +966,7 @@ function render() {
   animateRecommendationScore(previousScore);
   counselingAudio?.mount(document.getElementById("counseling-upload-form"));
   loadVisibleCareerRecommendations();
+  loadVisibleInternshipRecommendations();
 }
 
 function renderCloudGate() {
@@ -4751,78 +4752,10 @@ const EXTRACURRICULAR_PROGRAMS = [
 ];
 
 const AICMS_INTERNSHIPS = "https://aicms.pusan.ac.kr/internships";
-const PNU_SEMESTER_INTERNSHIPS = "https://cse.pusan.ac.kr/bbs/cse/2055/1453008/artclView.do";
-
-// 후보 기업은 AICMS 참여 이력에서 확인하고, 모집 조건은 부산대 공개 공고에서 가져온다.
-const AICMS_INTERNSHIP_REFERENCES = {
-  cloud: {
-    company: "센디", role: "SaaS 플랫폼과 AI 에이전트 서비스 개발",
-    match: "클라우드 기반 서비스 개발과 운영 역량을 적용할 수 있는 과제입니다.",
-    quota: "3명", period: "2026.09.01 ~ 12.31", notice: PNU_SEMESTER_INTERNSHIPS
-  },
-  physical: {
-    company: "감바랩스", role: "엣지 AI 개발과 AI 모델 학습",
-    match: "온디바이스·임베디드 환경에 AI를 적용하는 학습 경로와 연결됩니다.",
-    quota: "5명", period: "2026.09.01 ~ 12.31", notice: PNU_SEMESTER_INTERNSHIPS
-  },
-  generative: {
-    company: "엠버트리", role: "AI 에이전트 설계와 사내 업무 자동화",
-    match: "생성형 AI로 업무 흐름을 설계하고 구현하는 실습입니다.",
-    quota: "1명", period: "2026.09.01 ~ 12.31", notice: PNU_SEMESTER_INTERNSHIPS
-  },
-  xr: {
-    company: "투핸즈인터랙티브", role: "게임 콘텐츠 기획과 사용자 경험 개선",
-    match: "게임 콘텐츠와 사용자 상호작용을 다루는 과제로 공간형 인터페이스 학습을 확장할 수 있습니다.",
-    quota: "3명 이내", period: "2026.08.03 ~ 08.28", notice: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1443124/artclView.do"
-  },
-  security: {
-    company: "소만사", role: "AI 보안 관제 지원 시스템 개발",
-    match: "보안 로그 분석과 이상 징후 탐지 결과를 다루는 직무입니다.",
-    quota: "1명", period: "2026.07.01 ~ 08.31", notice: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1442017/artclView.do"
-  },
-  industry: {
-    company: "부산케이블앤엔지니어링", role: "제조기업의 생성형 AI 업무 자동화",
-    match: "제조기업의 업무에 AI를 적용하는 과제로 산업 AI의 활용 범위를 넓힐 수 있습니다.",
-    quota: "2명", period: "2026.08.05 ~ 08.19", notice: "https://bce.pusan.ac.kr/bbs/bce/220/1448437/artclView.do"
-  },
-  fusion: {
-    company: "부산대학교병원 의학통계실", role: "의료 데이터 통계 분석과 연구 지원",
-    match: "데이터 분석 역량을 의료 분야 과제에 적용하는 실습입니다.",
-    quota: "8명 이내", period: "2026.08.14 ~ 08.28", notice: "https://bce.pusan.ac.kr/bbs/bce/220/1441909/artclView.do"
-  }
-};
-
-// 연도·기간은 AICMS 인턴십 참여 이력, 직무 분야는 공개 공고와 기업의 공개 자료를 참고한다.
-const AICMS_INTERNSHIP_ALTERNATIVES = {
-  cloud: [
-    { company: "AB180", year: 2026, weeks: 16, role: "백엔드·데이터 파이프라인" },
-    { company: "하이퍼로직", year: 2026, weeks: 16, role: "AI 분석 플랫폼 개발" }
-  ],
-  physical: [
-    { company: "토리전자", year: 2026, weeks: 8, role: "전자회로·센서 개발" },
-    { company: "베이리스", year: 2026, weeks: 4, role: "차량용 임베디드 SW" }
-  ],
-  generative: [
-    { company: "FriendliAI", year: 2025, weeks: 16, role: "생성형 AI 추론 서비스" },
-    { company: "Ringle English Education Service", year: 2026, weeks: 24, role: "AI 영어 학습 서비스" }
-  ],
-  xr: [
-    { company: "트리노드", year: 2026, weeks: 16, role: "게임 클라이언트 개발" },
-    { company: "더 핑크퐁컴파니", year: 2026, weeks: 16, role: "인터랙티브 콘텐츠·앱" }
-  ],
-  security: [
-    { company: "엘에스정보기술", year: 2026, weeks: 4, role: "IT 보안 솔루션" },
-    { company: "엘에스웨어", year: 2025, weeks: 16, role: "정보보호·오픈소스 관리" }
-  ],
-  industry: [
-    { company: "세중아이에스", year: 2026, weeks: 2, role: "스마트팩토리 시스템 SW" },
-    { company: "한화에어로스페이스", year: 2025, weeks: 12, role: "항공우주 제조·생산기술" }
-  ],
-  fusion: [
-    { company: "에이치통계컨설팅", year: 2026, weeks: 2, role: "통계 분석·데이터베이스" },
-    { company: "데이터에듀", year: 2025, weeks: 16, role: "빅데이터 분석·컨설팅" }
-  ]
-};
+const INTERNSHIP_DEADLINE_FORMAT = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short", hourCycle: "h23"
+});
+let internshipRequest;
 
 const CAREERNET_JOB_LIST = "https://www.career.go.kr/cnet/app/base/job/jobList.m";
 const careerResults = new Map();
@@ -5088,61 +5021,82 @@ function renderExtracurricularCard(item) {
   </article>`;
 }
 
-function aicmsInternshipSearch(company) {
-  return `${AICMS_INTERNSHIPS}?q=${encodeURIComponent(company)}`;
+function checkInternshipPostings() {
+  if (location.protocol === "file:") return Promise.resolve({ postings: [], status: "offline" });
+  internshipRequest ||= fetch("/api/internship-recommendations", { cache: "no-store", signal: AbortSignal.timeout(8000) })
+    .then(async (response) => {
+      if (!response.ok) throw new Error("Internship status unavailable");
+      const { postings, partial } = await response.json();
+      if (!Array.isArray(postings)) throw new Error("Unexpected internship response");
+      return { postings, status: partial ? "partial" : "ready" };
+    }).catch(() => ({ postings: [], status: "unavailable" }))
+    .finally(() => { internshipRequest = null; });
+  return internshipRequest;
 }
 
-function internshipRecommendations(ranking) {
-  return ranking.filter((item) => item.count > 0).slice(0, 3).map(({ track, rate }) => {
-    const reference = AICMS_INTERNSHIP_REFERENCES[track.id];
-    return {
-      ...reference,
-      trackId: track.id,
-      trackName: track.name,
-      rate,
-      url: aicmsInternshipSearch(reference.company)
-    };
-  });
+function internshipRecommendations(student, ranking, { postings, status }, now = Date.now()) {
+  const tracks = careerTracks(student, ranking);
+  const matches = postings.flatMap((posting) => {
+    if (posting.closesAt && !(Date.parse(posting.closesAt) > now)) return [];
+    const track = tracks.find((item) => posting.trackIds.includes(item.id));
+    if (!track) return [];
+    const deadline = posting.closesAt ? `${INTERNSHIP_DEADLINE_FORMAT.format(new Date(posting.closesAt))} 마감` : "채용 시 마감";
+    return [{ ...posting, trackName: track.name, trackOrder: tracks.indexOf(track), deadline }];
+  }).sort((a, b) => a.trackOrder - b.trackOrder);
+  const messages = {
+    loading: "공식 채용 페이지에서 접수 상태를 확인하고 있습니다.",
+    offline: "운영 웹앱에서 인턴십 접수 상태를 확인할 수 있습니다.",
+    ready: "현재 추천 트랙에서 접수 중으로 확인된 인턴 공고가 없습니다.",
+    partial: "일부 공고의 접수 상태를 확인하지 못했습니다.",
+    unavailable: "공식 채용 페이지의 접수 상태를 확인하지 못했습니다."
+  };
+  return {
+    internships: matches.slice(0, 3),
+    internshipAlternatives: matches.slice(3, 9),
+    internshipMessage: messages[status],
+    internshipCheckIncomplete: status === "partial"
+  };
 }
 
-function additionalInternshipRecommendations(internships) {
-  return [0, 1].flatMap((index) => internships
-    .map(({ trackId }) => AICMS_INTERNSHIP_ALTERNATIVES[trackId]?.[index])
-    .filter(Boolean)
-    .map(({ company, year, weeks, role }) => ({
-      company,
-      details: `${year}년 ${weeks}주 · ${role}`,
-      url: aicmsInternshipSearch(company)
-    })));
+async function loadVisibleInternshipRecommendations() {
+  const slot = document.getElementById("advisor-internship-results");
+  const student = selectedStudent();
+  if (!slot || state.view !== "recommend" || !student) return;
+  const ranking = rankCompletionTracks(student);
+  slot.innerHTML = renderInternshipResults(internshipRecommendations(student, ranking, { postings: [], status: "loading" }));
+  const availability = await checkInternshipPostings();
+  if (document.getElementById("advisor-internship-results") === slot && state.view === "recommend" && selectedStudent()?.id === student.id) {
+    slot.innerHTML = renderInternshipResults(internshipRecommendations(student, ranking, availability));
+  }
 }
 
-function renderAdvisorInternships(internships, alternatives) {
+function renderAdvisorInternships(recommendations) {
   return `<section class="panel advisor-internships">
     <div class="panel-header">
-      <div><h2 class="panel-title">인턴 추천</h2><p class="panel-subtitle">이수율 상위 3개 트랙 · AICMS 참여 이력 기준</p></div>
+      <div><h2 class="panel-title">인턴 추천</h2><p class="panel-subtitle">기업 공식 채용 페이지에서 접수 중인 공고</p></div>
       <a href="${AICMS_INTERNSHIPS}" target="_blank" rel="noopener noreferrer">AICMS 인턴십 현황 ↗</a>
     </div>
-    <div class="panel-body">
-      ${internships.length ? `<div class="advisor-activities">
-        ${internships.map((item) => `<article class="advisor-activity advisor-internship">
-          <div class="badge-row"><span class="badge success">${h(item.trackName)} · ${item.rate}%</span><span class="badge">이전 모집 사례</span></div>
-          <h3><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.company)} ↗</a></h3>
-          <p><strong>${h(item.role)}</strong></p>
-          <p>${h(item.match)}</p>
-          <p class="row-meta">당시 모집 ${h(item.quota)} · 실습 ${h(item.period)}<br />취업 연계 여부 공고 미기재</p>
-          <a href="${h(item.notice)}" target="_blank" rel="noopener noreferrer">당시 부산대 모집 공고 ↗</a>
-        </article>`).join("")}
-      </div>
-      ${alternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴 추천">
-        ${alternatives.map(({ company, details, url }) => `<li>
-            <a href="${h(url)}" target="_blank" rel="noopener noreferrer" title="${h(company)}">${h(company)} ↗</a>
-            <span title="${h(details)}">${h(details)}</span>
-          </li>`).join("")}
-      </ul>` : ""}
-      <p class="panel-subtitle internship-source-note">추가 추천은 AICMS 참여 연도·기간과 관련 직무 분야를 표시합니다. 모집 여부와 지원 요건은 AICMS와 부산대 공고에서 확인하세요.</p>` :
-      '<p class="panel-subtitle">필수 모듈 이수 기록이 등록되면 관련 인턴 후보가 표시됩니다.</p>'}
-    </div>
+    <div id="advisor-internship-results" class="panel-body">${renderInternshipResults(recommendations)}</div>
   </section>`;
+}
+
+function renderInternshipResults({ internships, internshipAlternatives, internshipMessage, internshipCheckIncomplete }) {
+  if (!internships.length) return `<p class="panel-subtitle" role="status">${h(internshipMessage)}</p>`;
+  return `<div class="advisor-activities">
+    ${internships.map((item) => `<article class="advisor-activity advisor-internship">
+      <div class="badge-row"><span class="badge success">접수 중</span><span class="badge">${h(item.trackName)}</span></div>
+      <h3><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.company)} · ${h(item.title)} ↗</a></h3>
+      <p>${h(item.description)}</p>
+      <p class="row-meta">${h(item.eligibility)}<br />${h(item.deadline)}</p>
+    </article>`).join("")}
+  </div>
+  ${internshipAlternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴 추천">
+    ${internshipAlternatives.map(({ company, title, deadline, url }) => `<li>
+      <a href="${h(url)}" target="_blank" rel="noopener noreferrer" title="${h(company)} · ${h(title)}">${h(company)} · ${h(title)} ↗</a>
+      <span>${h(deadline)}</span>
+    </li>`).join("")}
+  </ul>` : ""}
+  ${internshipCheckIncomplete ? `<p class="panel-subtitle internship-source-note" role="status">${h(internshipMessage)}</p>` : ""}`;
 }
 
 function studentAdvisorGuidance(student, priority, activities) {
@@ -5167,7 +5121,8 @@ function studentAdvisorGuidance(student, priority, activities) {
 }
 
 function renderRecommend() {
-  const { student, ranking, priority, activities, guidance, internships, internshipAlternatives, employment } = studentReportData(selectedStudent());
+  const report = studentReportData(selectedStudent());
+  const { student, ranking, priority, activities, guidance, employment } = report;
   return `<section class="view advisor-report">
     <header class="panel-header advisor-student">
       <div class="advisor-student-identity"><span class="student-avatar" aria-hidden="true">${h(student.name.slice(0, 1))}</span><div><h2 class="panel-title">${h(student.name)} 학생</h2><p class="panel-subtitle">${h(student.major)} · ${h(student.grade)}학년 · 현재 목표 ${h(trackById(student.targetTrack).name)}</p></div></div>
@@ -5199,7 +5154,7 @@ ${h(guidance)}</textarea>
       </div>
       <div class="panel-body advisor-activities">${activities.map(renderExtracurricularCard).join("")}</div>
     </section>
-    ${renderAdvisorInternships(internships, internshipAlternatives)}
+    ${renderAdvisorInternships(report)}
     <section class="panel advisor-career">
       <div class="panel-header"><div><h2 class="panel-title">${employment.title}</h2><p class="panel-subtitle">이수 상위 트랙을 기준으로 커리어넷 직업을 찾습니다.</p></div>
         <a href="${CAREERNET_JOB_LIST}" target="_blank" rel="noopener noreferrer">커리어넷 직업백과 ↗</a></div>
@@ -5321,16 +5276,23 @@ function advisorGuidanceStorageLabel() {
   return `수정한 문구는 학생별로 ${cloud ? "공유 데이터베이스" : "이 브라우저"}에 저장되며 PDF와 메일에 반영됩니다.`;
 }
 
-function studentReportData(student) {
+function studentReportData(student, availability = { postings: [], status: "loading" }) {
   const ranking = rankCompletionTracks(student);
   const priority = ranking[0];
   const activities = extracurricularRecommendations();
   const guidance = typeof student.advisorGuidance === "string" ? student.advisorGuidance :
     studentAdvisorGuidance(student, priority, activities).join("\n");
   const stages = advisorStageProgress(student, priority.track);
-  const internships = internshipRecommendations(ranking);
-  const internshipAlternatives = additionalInternshipRecommendations(internships);
-  return { student, ranking, priority, activities, guidance, stages, internships, internshipAlternatives, employment: careerRecommendations(student, ranking) };
+  return {
+    student, ranking, priority, activities, guidance, stages,
+    ...internshipRecommendations(student, ranking, availability),
+    employment: careerRecommendations(student, ranking)
+  };
+}
+
+async function prepareStudentReport(student) {
+  const [availability] = await Promise.all([checkInternshipPostings(), prepareCareerRecommendations(student)]);
+  return studentReportData(student, availability);
 }
 
 function openStudentReportEmail() {
@@ -5380,9 +5342,8 @@ async function deliverStudentReport(form, method) {
   status.textContent = method === "send" ? "Gmail 인증을 기다리는 중입니다." : "PDF를 첨부한 메일 초안을 만드는 중입니다.";
   try {
     const token = method === "send" ? await StudentReport.requestGmailToken() : "";
-    await prepareCareerRecommendations(student);
+    const data = await prepareStudentReport(student);
     if (!form.isConnected) return;
-    const data = studentReportData(student);
     const pdf = StudentReport.makePdf(data);
     const body = [`${student.name} 학생, 추천 레포트를 첨부했습니다.`, data.guidance].filter(Boolean).join("\n\n");
     if (method === "send") {
@@ -5619,9 +5580,9 @@ function handleAction(target) {
     const status = document.getElementById("advisor-copy-status");
     target.disabled = true;
     status.textContent = "학생용 PDF를 준비하고 있습니다.";
-    void prepareCareerRecommendations(student).then(() => {
+    void prepareStudentReport(student).then((data) => {
       if (!target.isConnected) return;
-      StudentReport.download(StudentReport.makePdf(studentReportData(student)), `${filename}_부트캠프_추천_레포트.pdf`);
+      StudentReport.download(StudentReport.makePdf(data), `${filename}_부트캠프_추천_레포트.pdf`);
       status.textContent = "학생용 PDF를 내려받았습니다.";
     }).catch((error) => {
       status.textContent = error instanceof RangeError ? error.message : "PDF를 만들지 못했습니다. 페이지를 새로고침한 뒤 다시 시도하세요.";
@@ -5637,7 +5598,10 @@ function handleAction(target) {
     return;
   }
   if (action === "operations-print") {
-    window.print();
+    if (state.view !== "recommend") window.print();
+    else void loadVisibleInternshipRecommendations().then(() => {
+      if (target.isConnected && state.view === "recommend") window.print();
+    });
     return;
   }
   if (!action) return;
