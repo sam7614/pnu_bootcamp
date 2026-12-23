@@ -5086,8 +5086,8 @@ function renderInternshipResults({ internships, internshipAlternatives, internsh
     ${internships.map((item) => `<article class="advisor-activity advisor-internship">
       <div class="badge-row"><span class="badge success">접수 중</span><span class="badge">${h(item.trackName)}</span></div>
       <h3><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.company)} · ${h(item.title)} ↗</a></h3>
-      <p>${h(item.description)}</p>
-      <p class="row-meta">${h(item.eligibility)}<br />${h(item.deadline)}</p>
+      ${item.description ? '<p>' + h(item.description) + '</p>' : ''}
+      <p class="row-meta">${item.eligibility ? h(item.eligibility) + '<br />' : ''}${h(item.deadline)}</p>
     </article>`).join("")}
   </div>
   ${internshipAlternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴 추천">
