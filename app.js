@@ -4971,17 +4971,16 @@ function prepareCareerRecommendations(student, ranking = rankCompletionTracks(st
   return Promise.all(careerTracks(student, ranking).map(fetchCareerTrack));
 }
 
-function loadVisibleCareerRecommendations() {
+async function loadVisibleCareerRecommendations() {
   const slot = document.getElementById("advisor-career-results");
   if (!slot || state.view !== "recommend") return;
   const student = selectedStudent();
   if (!student) return;
   const ranking = rankCompletionTracks(student);
-  void prepareCareerRecommendations(student, ranking).then(() => {
-    if (document.getElementById("advisor-career-results") !== slot ||
-      state.view !== "recommend" || selectedStudent()?.id !== student.id) return;
-    slot.innerHTML = renderCareerResults(careerRecommendations(student, ranking));
-  });
+  await prepareCareerRecommendations(student, ranking);
+  if (document.getElementById("advisor-career-results") !== slot ||
+    state.view !== "recommend" || selectedStudent()?.id !== student.id) return;
+  slot.innerHTML = renderCareerResults(careerRecommendations(student, ranking));
 }
 
 function renderCareerResults(employment) {
@@ -5734,7 +5733,14 @@ function handleAction(target) {
     return;
   }
   if (action === "operations-print") {
-    window.print();
+    if (state.view === "recommend") {
+      target.disabled = true;
+      void loadVisibleCareerRecommendations().then(() => {
+        if (target.isConnected) window.print();
+      }).finally(() => { target.disabled = false; });
+    } else {
+      window.print();
+    }
     return;
   }
   if (!action) return;

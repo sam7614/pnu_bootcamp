@@ -4885,28 +4885,52 @@ button {
   }
 }
 
+@page student-recommendation {
+  size: A4;
+  margin: 12mm;
+}
+
 @media print {
   .cloud-toolbar,
   .student-tools { display: none !important; }
   .app-shell[data-page="recommend"] .navigation,
   .app-shell[data-page="recommend"] .topbar,
   .app-shell[data-page="recommend"] #global-search-results-slot,
+  .app-shell[data-page="recommend"] .page-heading-tools,
+  .app-shell[data-page="recommend"] .page-heading-copy > p,
+  .app-shell[data-page="recommend"] .cloud-workspaces,
   .advisor-report button,
+  .advisor-report .advisor-delivery,
+  .advisor-report .student-avatar,
   .advisor-guidance,
   #advisor-guidance-help,
   .advisor-handout [role="status"] { display: none !important; }
 
-  .advisor-guidance-print { display: block; margin: 0; }
+  .advisor-guidance-print { display: block; margin: 0; font-size: 10pt; line-height: 1.4; }
+
+  body:has(.advisor-report) { page: student-recommendation; }
 
   body:has(.advisor-report),
   .app-shell[data-page="recommend"],
   .app-shell[data-page="recommend"] .main {
     padding: 0;
+    min-height: 0;
     background: #fff;
     border: 0;
     box-shadow: none;
     backdrop-filter: none;
   }
+
+  .app-shell[data-page="recommend"] .page-heading { margin: 0 0 8px; }
+  .app-shell[data-page="recommend"] .page-title { font-size: 20pt; }
+  .advisor-report { display: block; }
+  .advisor-report > * + * { margin-top: 11px; }
+  .advisor-report .panel-header { padding: 7px 10px; }
+  .advisor-report .panel-title { font-size: 12pt; }
+  .advisor-report .panel-subtitle { font-size: 9pt; }
+  .advisor-report .panel-body { padding: 9px 10px; }
+  .advisor-report .advisor-student { padding: 0; }
+  .advisor-report .advisor-internships { break-before: page; margin-top: 0; }
 
   .advisor-report .panel,
   .advisor-report .advisor-activity,
@@ -4918,10 +4942,32 @@ button {
     break-inside: avoid;
   }
 
-  .advisor-activities { grid-template-columns: minmax(0, 1fr); }
-  .advisor-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .advisor-recommendation-alternatives { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .advisor-track-chart { grid-column: 1 / -1; }
+  .advisor-report .advisor-activities { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .advisor-report .advisor-activity { padding: 8px; gap: 5px; }
+  .advisor-report .advisor-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; }
+  .advisor-report .advisor-track-chart {
+    grid-column: auto;
+    --advisor-chart-columns: minmax(70px, 1fr) minmax(0, 1fr) 25px;
+  }
+  .advisor-report .advisor-stage { min-height: 45px; padding: 5px; }
+  .advisor-report .advisor-stage-list { gap: 5px; }
+  .advisor-report .advisor-chart-rows li,
+  .advisor-report .advisor-chart-scale { min-height: 18px; padding: 2px 0; gap: 4px; font-size: 10px; }
+  .advisor-report .recommendation-feature {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 8px;
+    padding: 10px;
+  }
+  .advisor-report .recommendation-score { width: 66px; padding: 5px; }
+  .advisor-report .recommendation-score strong { font-size: 23px; }
+  .advisor-report .recommendation-score-label { font-size: 8px; }
+  .advisor-report .advisor-next-module { grid-column: 1 / -1; }
+  .advisor-report .internship-details { font-size: 12px; gap: 3px; }
+  .advisor-report .internship-overview .badge { min-height: 0; padding: 0; border: 0; }
+  .advisor-report .internship-support { padding-top: 5px; }
+  .advisor-report .internship-alternative-meta { white-space: normal; overflow-wrap: anywhere; }
   .advisor-report .recommendation-feature,
   .operations-report .recommendation-feature {
     --advisor-ring-center: #fff;
