@@ -4823,7 +4823,10 @@ const careerResults = new Map();
 
 function careerTracks(student, ranking) {
   const completedTracks = ranking.filter(({ count }) => count > 0).slice(0, 3).map(({ track }) => track);
-  return completedTracks.length ? completedTracks : [trackById(student.targetTrack)];
+  if (completedTracks.length) return completedTracks;
+  if (student.targetTrack !== UNASSIGNED_TRACK.id) return [trackById(student.targetTrack)];
+  const recommended = ranking[0]?.track;
+  return recommended ? [recommended] : [];
 }
 
 function careerRecommendations(student, ranking) {

@@ -19,14 +19,14 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
   renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks,
-  normalizeStudent, renderTrackApplication, trackById
+  normalizeStudent, renderTrackApplication, trackById, careerTracks
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
   operationsNewlyCompleted, renderOperationsTrackTable, completionStageInfo,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
   renderDashboardJourney, renderDashboard, renderDashboardTrackChart, rankCompletionTracks,
-  normalizeStudent, renderTrackApplication, trackById } = context.testing;
+  normalizeStudent, renderTrackApplication, trackById, careerTracks } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -76,6 +76,18 @@ test("교과목 선택에서 확인된 별칭만 앱 과목명에 연결하고 �
   assert.match(markup, /딥러닝 PBL \(엑셀: NVIDIA 딥러닝 PBL\)/);
   assert.match(markup, /멀티모달러닝 \(엑셀: 멀티모달 딥러닝\), 피지컬 AI PBL/);
   assert.match(markup, /스마트제조, 자연어처리, 임베디드시스템, NVIDIA 딥러닝 PBL 연구/);
+});
+
+test("목표 트랙이 미지정이면 가장 적합한 트랙으로 취업 추천을 조회한다", () => {
+  const cloud = trackById("cloud");
+  const industry = trackById("industry");
+  const ranking = [{ track: industry, count: 0 }, { track: cloud, count: 0 }];
+
+  assert.deepEqual(Array.from(careerTracks(fixture("unassigned", []), ranking)), [industry]);
+  assert.deepEqual(Array.from(careerTracks(fixture("cloud", []), ranking)), [cloud]);
+
+  ranking[0].count = 1;
+  assert.deepEqual(Array.from(careerTracks(fixture("cloud", []), ranking)), [industry]);
 });
 
 test("초급·중급은 각 단계만으로 이수하고 고급은 세 단계를 모두 요구한다", () => {
