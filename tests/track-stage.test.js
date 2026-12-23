@@ -20,7 +20,7 @@ vm.runInNewContext(`${source}\nglobalThis.testing = {
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
   renderDashboardJourney, renderDashboard, renderDashboardTrackChart, renderDashboardFilters, rankCompletionTracks,
   normalizeStudent, renderTrackApplication, trackById, careerTracks,
-  careerResults, careerRecommendations, renderCareerResults, internshipRecommendations, renderInternshipResults
+  careerResults, careerRecommendations, renderCareerResults, internshipRecommendations, renderInternshipResults, studentReportData
 };`, context);
 
 const { modules, state, trackStageOwnModules, operationsProgress,
@@ -28,7 +28,7 @@ const { modules, state, trackStageOwnModules, operationsProgress,
   filteredCompletionStudents, renderCompletionManagement, renderOperationsSummary,
   renderDashboardJourney, renderDashboard, renderDashboardTrackChart, renderDashboardFilters, rankCompletionTracks,
   normalizeStudent, renderTrackApplication, trackById, careerTracks,
-  careerResults, careerRecommendations, renderCareerResults, internshipRecommendations, renderInternshipResults } = context.testing;
+  careerResults, careerRecommendations, renderCareerResults, internshipRecommendations, renderInternshipResults, studentReportData } = context.testing;
 
 function fixture(trackId, completedIds) {
   return {
@@ -44,6 +44,31 @@ function fixture(trackId, completedIds) {
     })
   };
 }
+
+test("교수자 안내는 3·4학년에게 이수한 과목과 연결해 다음 수강, 몰입형 수업, 인턴과정을 권한다", () => {
+  const next = "m-cloud-computing";
+  const completed = modules.filter((course) => course.type === "교과형" && course.trackIds.includes("cloud") && course.id !== next);
+  for (const grade of [3, 4]) {
+    const student = { ...fixture("cloud", completed.map((course) => course.id)), grade };
+    const { guidance } = studentReportData(student);
+    assert.match(guidance, /‘(?:컴퓨터네트워크|양자컴퓨팅및정보의기초)’에서 배운 내용을 클라우드 AI 트랙으로/);
+    assert.match(guidance, /‘클라우드컴퓨팅’ 수강/);
+    assert.match(guidance, /몰입형 ‘클라우드 AI PBL’/);
+    assert.match(guidance, /3·4학년인 지금.*인턴.*현장 경험/);
+    assert.match(guidance, /이수한 과목과 트랙을 바탕으로 ㈜우리아이티의 정보시스템 설치·구축 실습 사례/);
+    assert.match(guidance, /포트폴리오에 내 이야기.*꼭 추천하고 싶어\.$/);
+  }
+});
+
+test("이수 기록이 없는 저학년에게 준비를 권하고 직접 작성한 교수자 안내를 사용한다", () => {
+  const student = { ...fixture("cloud", []), grade: 2 };
+  const { guidance } = studentReportData(student);
+  assert.match(guidance, /3·4학년 때 인턴에 도전할 수 있도록 지금부터 준비/);
+  assert.match(guidance, /앞으로 배울 내용과 연결해/);
+  for (const advisorGuidance of ["학생과 상의한 수강 계획을 먼저 확인해요.", ""]) {
+    assert.equal(studentReportData({ ...student, advisorGuidance }).guidance, advisorGuidance);
+  }
+});
 
 test("가져온 신청 자료는 표시하되 실제 이수나 목표 트랙으로 추정하지 않는다", () => {
   const approved = normalizeStudent({

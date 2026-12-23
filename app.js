@@ -5009,16 +5009,6 @@ function renderCareerResults(employment) {
     ${employment.status === "unavailable" ? '<button type="button" class="button secondary" data-action="career-retry">다시 조회</button>' : ""}`;
 }
 
-const TRACK_PROJECT_TOPICS = {
-  cloud: "부트캠프 신청·이수 안내 서비스의 배포와 운영",
-  physical: "실습 장비 사용 안내와 예약을 돕는 도구",
-  generative: "공식 문서를 근거로 답하는 부트캠프 질의응답 도구",
-  xr: "부트캠프 실습 공간과 장비를 안내하는 공간형 시제품",
-  security: "학생 개인정보 노출을 줄이는 상담·문의 접수 도구",
-  industry: "부트캠프 운영 데이터를 활용한 참여·신청 흐름 분석 도구",
-  fusion: "전공별 관심사를 반영하는 부트캠프 과정 탐색 도구"
-};
-
 function rankCompletionTracks(student) {
   const completed = new Set(student.completedModules);
   return TRACKS.map((track) => {
@@ -5234,25 +5224,45 @@ function renderInternshipResults({ internships, internshipAlternatives }) {
   </ul>`;
 }
 
-function studentAdvisorGuidance(student, priority, activities) {
-  const next = priority.pending[0];
-  const track = priority.track.name;
-  const competition = activities.find((item) => item.type === "공모전" && !item.closed);
-  const sections = [
-    priority.count ? `지금까지 이수한 과목을 바탕으로 ${track} 트랙을 우선 검토해 보세요.` :
-      `이수 기록을 확인한 뒤 전공과 관심분야를 바탕으로 ${track} 트랙을 살펴보세요.`,
-    next ? `수강 계획은 ${next.title}부터 살펴보고, 개설 학기와 수강 요건을 확인하세요.` :
-      "필수 과정을 모두 이수했습니다. 수료 신청 일정과 제출 서류를 확인하세요."
-  ];
-  if (priority.track.id !== student.targetTrack) {
-    sections[0] += " 현재 목표 트랙과 함께 놓고 수강 계획을 상의해 봅시다.";
-  }
-  if (competition) {
-    sections.push(`AI 아이디어 공모전에 관심이 있다면 ‘${TRACK_PROJECT_TOPICS[priority.track.id]}’ 주제를 전공과 연결해 보세요.`);
-  } else {
-    sections.push(`비교과 특강의 다음 일정을 확인하고 ${track} 기술의 전공 활용 사례를 찾아보세요.`);
-  }
-  return sections;
+function studentAdvisorGuidance(student, priority, internshipPrograms) {
+  const { track, pending } = priority;
+  const completed = new Set(student.completedModules);
+  const upperYear = Number(student.grade) >= 3;
+  const projects = immersiveModules(track.id);
+  const completedCourses = curriculumModules(track.id).filter((course) => completed.has(course.id))
+    .reverse().sort((a, b) => a.trackIds.length - b.trackIds.length);
+  const evidence = completedCourses[0] || projects.find((course) => completed.has(course.id));
+  const nextCourse = pending.find((course) => course.type === "교과형");
+  const remainingProjects = projects.filter((course) => !completed.has(course.id));
+  const trackProject = upperYear && evidence && evidence.stage !== "초급"
+    ? remainingProjects.find((course) => course.trackIds.length === 1) : null;
+  const nextProject = pending.find((course) => course.type === "몰입형") || trackProject || remainingProjects[0];
+  const internship = internshipPrograms.find((program) => program.trackIds.includes(track.id));
+
+  const trackAdvice = evidence
+    ? `‘${evidence.title}’에서 배운 내용을 ${track.name} 트랙으로 이어가 봐요.`
+    : `전공과 관심사를 살려 ${track.name} 트랙부터 살펴봐요.`;
+  const courseAdvice = nextCourse
+    ? `트랙을 마치려면 다음으로 ‘${nextCourse.title}’ 수강을 추천해요. 개설 학기를 미리 확인해 둬요.`
+    : pending.length ? "남은 필수 과정은 아래 몰입형 수업부터 챙겨요."
+      : "필수 과정을 모두 마쳤으니 수료 신청 일정을 확인해요.";
+  const projectAdvice = nextProject
+    ? `몰입형 ‘${nextProject.title}’에도 도전해 봐요. 참여 조건을 확인하고 팀과 함께 배운 걸 써서 결과물을 만들어 보세요.`
+    : "몰입형 수업에서 만든 결과물을 다시 살펴봐요. 내가 맡은 일과 배운 점을 정리해 두면 좋아요.";
+
+  const internshipTiming = upperYear
+    ? "3·4학년인 지금은 인턴으로 현장 경험을 꼭 쌓을 때예요."
+    : "3·4학년 때 인턴에 도전할 수 있도록 지금부터 준비해 봐요.";
+  const internshipAdvice = internship
+    ? `${evidence ? "이수한 과목과 트랙을 바탕으로" : "이 트랙에서 앞으로 배울 내용과 연결해"} ${internship.company}의 ${internship.summary} 사례를 살펴봐요.`
+    : "트랙에서 배운 내용을 써 볼 수 있는 인턴과정을 찾아봐요.";
+  const encouragement = "현장에서 내가 해결한 문제와 결과를 기록하면 포트폴리오에 내 이야기가 생겨요. 이 경험을 꼭 추천하고 싶어.";
+
+  return [
+    `${trackAdvice} ${courseAdvice}`,
+    projectAdvice,
+    `${internshipTiming} ${internshipAdvice} ${encouragement}`
+  ].join("\n");
 }
 
 function renderRecommend() {
@@ -5272,7 +5282,7 @@ function renderRecommend() {
       <div class="panel-header"><h2 class="panel-title">교수자 안내</h2><button type="button" class="button secondary" data-action="copy-student-recommendation">${icon("copy")} 문구 복사</button></div>
       <div class="panel-body">
         <p id="advisor-guidance-help" class="panel-subtitle">${typeof student.advisorGuidance === "string" ? advisorGuidanceStorageLabel() : "참고 초안입니다. 학생에게 전달할 내용을 직접 수정하세요."}</p>
-        <textarea id="student-recommendation-message" class="textarea advisor-guidance" rows="4" aria-label="학생에게 전달할 교수자 안내" aria-describedby="advisor-guidance-help" placeholder="학생에게 전달할 내용을 입력하세요.">
+        <textarea id="student-recommendation-message" class="textarea advisor-guidance" rows="7" aria-label="학생에게 전달할 교수자 안내" aria-describedby="advisor-guidance-help" placeholder="학생에게 전달할 내용을 입력하세요.">
 ${h(guidance)}</textarea>
         <p id="advisor-guidance-print" class="advisor-guidance-print">${h(guidance)}</p>
         <div class="filter-group advisor-delivery">
@@ -5415,12 +5425,12 @@ function studentReportData(student) {
   const ranking = rankCompletionTracks(student);
   const priority = ranking[0];
   const activities = extracurricularRecommendations();
+  const { internships, internshipAlternatives } = internshipRecommendations(student, ranking);
   const guidance = typeof student.advisorGuidance === "string" ? student.advisorGuidance :
-    studentAdvisorGuidance(student, priority, activities).join("\n");
+    studentAdvisorGuidance(student, priority, [...internships, ...internshipAlternatives]);
   const stages = advisorStageProgress(student, priority.track);
   return {
-    student, ranking, priority, activities, guidance, stages,
-    ...internshipRecommendations(student, ranking),
+    student, ranking, priority, activities, guidance, stages, internships, internshipAlternatives,
     employment: careerRecommendations(student, ranking)
   };
 }
