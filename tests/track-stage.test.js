@@ -165,6 +165,20 @@ test("초급·중급은 각 단계만으로 이수하고 고급은 세 단계를
   assert.equal(operationsProgress(all, "고급").rate, 100);
 });
 
+test("기존 AI 스프린트 교과 이수 기록을 중급 단계에서 반영한다", () => {
+  const sprint = modules.find((item) => item.id === "m-ai-sprint");
+  assert.equal(sprint.type, "교과형");
+  assert.equal(sprint.stage, "중급");
+  assert.equal(modules.find((item) => item.id === "pbl-ai-sprint").stage, "중급형");
+
+  const student = {
+    ...fixture("cloud", [sprint.id]),
+    completedRecords: [{ moduleId: sprint.id, year: 2024, semester: "2학기" }]
+  };
+  assert.equal(operationsProgress(student, "초급").count, 0);
+  assert.equal(operationsProgress(student, "중급").count, 1);
+});
+
 test("고급 이수 연도는 세 단계 중 마지막 필수 과목 완료 시점이다", () => {
   const ids = ["초급", "중급", "고급"].flatMap((stage) =>
     trackStageOwnModules("cloud", stage).map((item) => item.id));

@@ -95,7 +95,7 @@ const INTERMEDIATE_DASHBOARD_GROUPS = [
     name: "융합AI트랙",
     trackIds: ["fusion"],
     color: "#6b4aa0",
-    description: "중급 교과형 없음 · AI 스프린트 PBL과 융합형 PBL 운영"
+    description: "AI 스프린트 중급 공통 교과 운영 · 중급 이수는 융합형 PBL 2개 기준"
   }
 ];
 const ADVANCED_DASHBOARD_GROUPS = TRACKS
@@ -111,10 +111,10 @@ const ADVANCED_DASHBOARD_GROUPS = TRACKS
 const MODULES = [
   module("m-ai-intro", "인공지능개론", "교과형", "초급", "2-4학년", ["cloud", "physical", "generative", "xr", "security", "fusion"], ["AI기초", "공통"]),
   module("m-ai-programming", "AI프로그래밍", "교과형", "초급", "2-2", ["cloud", "physical", "generative", "xr", "security"], ["Python", "모델활용"]),
-  module("m-ai-sprint", "AI 스프린트 NAVER CONNECT", "교과형", "초급", "공통", ["cloud", "physical", "generative", "xr", "security", "industry", "fusion"], ["실습", "공통"]),
   module("m-industrial-data", "산업데이터과학", "교과형", "초급", "2-2", ["industry"], ["산업데이터", "기초분석"]),
   module("m-fusion-mining", "융합 데이터마이닝", "교과형", "초급", "2-4학년", ["fusion"], ["융합", "데이터마이닝"]),
   module("m-local-ai", "AI활용지역사회 문제해결", "교과형", "초급", "교양", ["fusion"], ["문제해결", "프로젝트"]),
+  module("m-ai-sprint", "AI 스프린트 NAVER CONNECT", "교과형", "중급", "공통", ["cloud", "physical", "generative", "xr", "security", "industry", "fusion"], ["실습", "공통"]),
   module("m-algorithm", "컴퓨터알고리즘", "교과형", "중급", "3-1", ["cloud", "physical", "generative", "xr", "security"], ["알고리즘", "코어"]),
   module("m-network", "컴퓨터네트워크", "교과형", "중급", "3-2", ["cloud"], ["네트워크", "인프라"]),
   module("m-ml", "머신러닝", "교과형", "중급", "4-1", ["cloud", "physical", "generative", "xr", "security"], ["모델링", "학습"]),
