@@ -590,6 +590,7 @@ function normalizeStudent(student) {
   return {
     ...student,
     studentNumber: student.studentNumber || "",
+    email: typeof student.email === "string" ? student.email.trim() : "",
     completedModules,
     completedRecords: [...normalizedRecords, ...missingRecords],
     pblApplications: normalizePblApplications(student, [...normalizedRecords, ...missingRecords]),
@@ -3385,12 +3386,19 @@ function renderStudents() {
               ${s.studentNumber ? `<div class="detail-line"><dt>학번</dt><dd>${h(s.studentNumber)}</dd></div>` : ""}
               <div class="detail-line"><dt>전공</dt><dd>${h(s.major)}</dd></div>
               <div class="detail-line"><dt>학년</dt><dd>${h(s.grade)}학년</dd></div>
-              ${s.email ? `<div class="detail-line"><dt>이메일</dt><dd>${h(s.email)}</dd></div>` : ""}
               <div class="detail-line"><dt>관심분야</dt><dd>${h(s.interests)}</dd></div>
               <div class="detail-line"><dt>상담상태</dt><dd><span class="badge">${h(s.status)}</span></dd></div>
               <div class="detail-line"><dt>위험도</dt><dd><span class="badge ${riskClass(s.risk)}">${h(s.risk)}</span></dd></div>
               <div class="detail-line"><dt>다음상담</dt><dd>${h(s.nextCounseling || "미정")}</dd></div>
             </dl>
+            <form id="student-email-form" data-student-id="${h(s.id)}">
+              <label class="panel-subtitle" for="student-profile-email">학생 이메일</label>
+              <div class="filter-group student-email-fields">
+                <input class="input" type="email" id="student-profile-email" name="email" autocomplete="off" maxlength="254" value="${h(s.email)}" />
+                <button class="button secondary" type="submit">이메일 저장</button>
+              </div>
+              <p class="row-meta" role="status"></p>
+            </form>
             ${renderTrackApplication(s.trackApplication)}
             <label>
               <span class="panel-subtitle">상담 메모</span>
@@ -3502,6 +3510,7 @@ function renderStudentRegistration() {
           <form id="add-student-form" class="form-grid">
             <input class="input" name="name" placeholder="이름" required />
             <input class="input" name="major" placeholder="전공" required />
+            <input class="input wide" type="email" name="email" placeholder="학생 이메일" aria-label="학생 이메일" autocomplete="off" maxlength="254" />
             <select class="select" name="grade" required>
               <option value="2">2학년</option>
               <option value="3" selected>3학년</option>
@@ -5259,7 +5268,7 @@ function studentAdvisorGuidance(student, priority, internshipPrograms) {
   const encouragement = "현장에서 내가 해결한 문제와 결과를 기록하면 포트폴리오에 내 이야기가 생겨요. 이 경험을 꼭 추천하고 싶어.";
 
   return [
-    `${trackAdvice} ${courseAdvice}`,
+    `${student.name}학생, ${trackAdvice} ${courseAdvice}`,
     projectAdvice,
     `${internshipTiming} ${internshipAdvice} ${encouragement}`
   ].join("\n");
@@ -5313,7 +5322,7 @@ ${h(guidance)}</textarea>
         </div>
         <div class="panel-body">
           <label for="student-report-recipient">받는 학생 이메일</label>
-          <input class="input" type="email" id="student-report-recipient" name="recipient" autocomplete="off" maxlength="254" required />
+          <input class="input" type="email" id="student-report-recipient" name="recipient" autocomplete="off" maxlength="254" value="${h(student.email)}" required />
           <p class="panel-subtitle" id="student-report-email-help"></p>
           <div class="filter-group student-report-email-actions">
             <button class="button secondary" type="submit" value="draft">첨부된 메일 초안 다운로드</button>
@@ -5453,8 +5462,8 @@ function openStudentReportEmail() {
   send.hidden = !gmailEnabled;
   send.disabled = true;
   send.dataset.ready = "";
-  help.textContent = gmailEnabled ? "Gmail 발신 계정을 선택하면 PDF를 첨부해 입력한 주소로 발송합니다." :
-    "메일 초안(.eml)을 받은 뒤 지원되는 메일 앱에서 열어 발송하세요. PDF가 첨부됩니다.";
+  help.textContent = gmailEnabled ? "사용할 Google 계정을 선택하면 해당 Gmail에서 학생에게 PDF를 첨부해 발송합니다." :
+    "Gmail 직접 발송은 Google 계정 연동 설정이 필요합니다. 첨부된 메일 초안을 내려받을 수 있습니다.";
   dialog.oncancel = (event) => {
     if (form.dataset.busy === "true") event.preventDefault();
   };
@@ -5490,7 +5499,8 @@ async function deliverStudentReport(form, method) {
     const data = await prepareStudentReport(student);
     if (!form.isConnected) return;
     const pdf = StudentReport.makePdf(data);
-    const body = [`${student.name} 학생, 추천 레포트를 첨부했습니다.`, data.guidance].filter(Boolean).join("\n\n");
+    const body = data.guidance ? `${data.guidance}\n\n추천 레포트를 첨부했어요.` :
+      `${student.name}학생, 추천 레포트를 첨부했어요.`;
     if (method === "send") {
       status.textContent = "PDF를 첨부해 발송 중입니다.";
       await StudentReport.sendGmail(token, { recipient, body, pdf });
@@ -6326,6 +6336,17 @@ document.addEventListener("submit", async (event) => {
     await deliverStudentReport(event.target, event.submitter?.value || "draft");
     return;
   }
+  if (event.target.id === "student-email-form") {
+    event.preventDefault();
+    const form = event.target;
+    const existing = byId(state.students, form.dataset.studentId);
+    if (!existing) return;
+    existing.email = form.elements.email.value.trim();
+    form.elements.email.value = existing.email;
+    persist();
+    form.querySelector('[role="status"]').textContent = cloud ? "저장 상태는 화면 상단에서 확인할 수 있습니다." : "학생 이메일을 저장했습니다.";
+    return;
+  }
 
   if (event.target.id === "pbl-register-form") {
     event.preventDefault();
@@ -6381,6 +6402,7 @@ document.addEventListener("submit", async (event) => {
     "중간",
     "신규 등록 학생. 초기 상담 필요"
   );
+  newStudent.email = form.get("email").trim();
   state.students = [newStudent, ...state.students];
   state.selectedStudentId = newStudent.id;
   persist();

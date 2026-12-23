@@ -2071,6 +2071,10 @@ button {
 .student-report-dialog .button[hidden] { display: none; }
 .student-report-dialog .button:disabled { opacity: 0.6; cursor: wait; }
 .student-report-email-actions { flex-wrap: wrap; margin-top: 8px; }
+.student-email-fields { flex-wrap: wrap; margin-top: 4px; }
+.student-email-fields .input { flex: 1 1 220px; min-width: 0; }
+.student-email-fields .button { width: auto; }
+#student-email-form [role="status"]:empty { display: none; }
 .cloud-gate { width: min(92vw, 560px); margin: clamp(36px, 10vh, 92px) auto; }
 .cloud-gate .page-title { font-size: clamp(25px, 5vw, 42px); }
 .cloud-sign-in { display: grid; gap: 9px; margin-top: 18px; }

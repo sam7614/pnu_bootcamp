@@ -49,8 +49,9 @@ test("교수자 안내는 3·4학년에게 이수한 과목과 연결해 다음 
   const next = "m-cloud-computing";
   const completed = modules.filter((course) => course.type === "교과형" && course.trackIds.includes("cloud") && course.id !== next);
   for (const grade of [3, 4]) {
-    const student = { ...fixture("cloud", completed.map((course) => course.id)), grade };
+    const student = { ...fixture("cloud", completed.map((course) => course.id)), name: "상준", grade };
     const { guidance } = studentReportData(student);
+    assert.match(guidance, /^상준학생, /);
     assert.match(guidance, /‘(?:컴퓨터네트워크|양자컴퓨팅및정보의기초)’에서 배운 내용을 클라우드 AI 트랙으로/);
     assert.match(guidance, /‘클라우드컴퓨팅’ 수강/);
     assert.match(guidance, /몰입형 ‘클라우드 AI PBL’/);

@@ -12,9 +12,9 @@
 
 ## 학생용 PDF와 메일 발송
 
-추천 화면의 **교수자 안내**에는 학생별 참고 초안이 표시됩니다. 수정한 문구는 학생 기록에 저장되며 문구 복사, PDF, 메일 본문에 반영됩니다. **학생용 PDF 다운로드**에서는 추천 트랙, 단계별 이수 현황, 교수자 안내, 비교과·인턴·취업처 요약을 A4 한 장으로 저장할 수 있습니다. **메일 발송**에서 학생 이메일을 입력하면 PDF가 첨부된 `.eml` 초안을 받을 수 있습니다. 초안 전송을 지원하는 메일 앱에서 열어 발송합니다.
+추천 화면의 **교수자 안내**에는 학생 이름으로 시작하는 참고 초안이 표시됩니다. 수정한 문구는 학생 기록에 저장되며 문구 복사, PDF, 메일 본문에 반영됩니다. **학생용 PDF 다운로드**에서는 추천 트랙, 단계별 이수 현황, 교수자 안내, 비교과·인턴·취업처 요약을 A4 한 장으로 저장할 수 있습니다. **메일 발송** 창에는 학생 기록에 등록한 이메일이 자동으로 들어갑니다. 학생 관리 화면에서 주소를 수정할 수 있고, 발송 창에서 이번에 사용할 주소를 바꿀 수 있습니다. **첨부된 메일 초안 다운로드**를 선택하면 PDF가 포함된 `.eml` 파일을 메일 앱에서 열 수 있습니다.
 
-Gmail 직접 발송을 사용하려면 Google Cloud 프로젝트에서 Gmail API를 활성화하고 웹 애플리케이션 OAuth 클라이언트를 만듭니다. 배포 사이트의 HTTPS 주소 또는 테스트용 `http://localhost` 주소와 포트를 승인된 JavaScript 원본에 등록한 뒤, `index.html`의 `pnu-gmail-client-id` 메타 태그에 공개 클라이언트 ID를 입력합니다. 승인된 주소에서 앱을 열면 메일 창에 **Gmail로 보내기**가 표시됩니다. 버튼을 누른 교수가 발신 계정을 선택하고 `gmail.send` 권한을 승인하면 입력한 학생 주소로 PDF를 첨부해 발송합니다. 로컬 `file://`에서는 PDF 다운로드와 메일 초안을 사용할 수 있습니다. Gmail 연동 절차는 [Google 공식 문서](https://developers.google.com/workspace/gmail/api/quickstart/js)를 참고하세요.
+Gmail 직접 발송을 사용하려면 Google Cloud 프로젝트에서 Gmail API를 활성화하고 웹 애플리케이션 OAuth 클라이언트를 만듭니다. OAuth 동의 화면을 설정하고 테스트 모드를 쓰는 경우 발신할 계정을 테스트 사용자로 추가합니다. 승인된 JavaScript 원본에 `https://pnu-bootcamp-student-management.vercel.app`을 등록합니다. 공개 웹 클라이언트 ID를 Vercel 운영 환경 변수 `GMAIL_OAUTH_CLIENT_ID`에 저장하고 재배포합니다. **Gmail로 보내기**를 누른 교수가 발신 계정을 선택하고 `gmail.send` 권한을 승인하면 해당 계정으로 학생에게 PDF가 첨부된 메일을 보냅니다. Gmail 연동 절차는 [Google 공식 문서](https://developers.google.com/workspace/gmail/api/quickstart/js)를 참고하세요.
 
 ## 주요 기능
 
