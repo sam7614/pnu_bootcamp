@@ -36,13 +36,15 @@ function emptyListing(url) {
 
 test("공식 페이지에서 접수 중인 인턴만 반환한다", async (t) => {
   t.mock.method(globalThis, "fetch", async (url) => emptyListing(url) || (url.includes("genon")
-    ? officialPage(url)
+    ? officialPage(url, { jobLocations: [{ addressName: "부산 강서구" }, { addressName: "부산 강서구" }] })
     : officialPage(url, { status: "closed" }, false)));
 
   const response = await getRecommendations();
   assert.equal(response.code, 200);
   assert.equal(response.postings.length, 1);
   assert.match(response.postings[0].url, /genon\.ninehire\.site/);
+  assert.equal(response.postings[0].organizer, "기업 직접 채용");
+  assert.equal(response.postings[0].location, "부산 강서구");
   assert.equal(response.partial, false);
 });
 

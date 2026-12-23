@@ -5069,6 +5069,7 @@ function internshipRecommendations(student, ranking, { postings, status }, now =
     return [{
       ...posting,
       programName: posting.programName || posting.title,
+      organizer: posting.organizer || "공식 공고 확인",
       trainingFormat: posting.trainingFormat || "공식 공고 확인",
       trackName: track.name,
       trackOrder: tracks.indexOf(track),
@@ -5114,26 +5115,32 @@ function renderAdvisorInternships(recommendations) {
 
 function renderInternshipResults({ internships, internshipAlternatives, internshipMessage, internshipCheckIncomplete }) {
   if (!internships.length) return `<p class="panel-subtitle" role="status">${h(internshipMessage)}</p>`;
-  function renderDetails({ programName, company, trainingFormat, url }) {
-    return `<dl class="internship-details">
-      <div><dt>프로그램</dt><dd><a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(programName)} ↗</a></dd></div>
-      <div><dt>주관</dt><dd>${h(company)}</dd></div>
-      <div><dt>교육방식</dt><dd>${h(trainingFormat)}</dd></div>
-    </dl>`;
+  function renderPosting(item) {
+    const details = [
+      ["교육방식", item.trainingFormat],
+      ["담당 업무", item.description],
+      ["지원 자격", item.eligibility],
+      ["근무지", item.location],
+      ["접수 마감", item.deadline]
+    ];
+    return `<dl class="internship-details internship-overview">
+      <div><dt>기업명</dt><dd><a href="${h(item.url)}" target="_blank" rel="noopener noreferrer">${h(item.company)} ↗</a></dd></div>
+      <div><dt>프로그램</dt><dd>${h(item.programName)}</dd></div>
+      <div><dt>주관</dt><dd><span class="badge">${h(item.organizer)}</span></dd></div>
+    </dl>
+    <div class="internship-support">
+      <dl class="internship-details">${details.filter(([, value]) => value).map(([label, value]) =>
+        `<div><dt>${h(label)}</dt><dd>${h(value)}</dd></div>`).join("")}</dl>
+      <div class="badge-row"><span class="badge success">접수 중</span><span class="badge">${h(item.trackName)}</span></div>
+    </div>`;
   }
   return `<div class="advisor-activities">
     ${internships.map((item) => `<article class="advisor-activity advisor-internship">
-      <div class="badge-row"><span class="badge success">접수 중</span><span class="badge">${h(item.trackName)}</span></div>
-      ${renderDetails(item)}
-      ${item.description ? '<p>' + h(item.description) + '</p>' : ''}
-      <p class="row-meta">${item.eligibility ? h(item.eligibility) + '<br />' : ''}${h(item.deadline)}</p>
+      ${renderPosting(item)}
     </article>`).join("")}
   </div>
   ${internshipAlternatives.length ? `<ul class="advisor-activities advisor-recommendation-alternatives" aria-label="추가 인턴 추천">
-    ${internshipAlternatives.map((item) => `<li>
-      ${renderDetails(item)}
-      <span>${h(item.deadline)}</span>
-    </li>`).join("")}
+    ${internshipAlternatives.map((item) => `<li class="internship-alternative">${renderPosting(item)}</li>`).join("")}
   </ul>` : ""}
   ${internshipCheckIncomplete ? `<p class="panel-subtitle internship-source-note" role="status">${h(internshipMessage)}</p>` : ""}`;
 }

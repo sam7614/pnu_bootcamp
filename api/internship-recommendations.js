@@ -117,8 +117,11 @@ async function confirmedPosting(posting, signal) {
   const trackIds = posting.trackIds || matchingTracks(recruitment);
   if (!trackIds.length) return null;
   const description = posting.description || recruitment.jobTask?.title || "";
+  const locations = Array.isArray(recruitment.jobLocations) ? recruitment.jobLocations : [];
+  const location = [...new Set(locations.map((jobLocation) => jobLocation?.addressName || jobLocation?.placeName)
+    .filter((name) => typeof name === "string" && name.trim()).map((name) => name.trim()))].join(" · ");
   const closesAt = deadlines.length ? new Date(Math.min(...deadlines)).toISOString() : null;
-  return { ...posting, trackIds, description, company, title, closesAt, createdAt: recruitment.createdAt };
+  return { ...posting, trackIds, description, company, title, organizer: "기업 직접 채용", location, closesAt, createdAt: recruitment.createdAt };
 }
 
 module.exports = async (request, response) => {

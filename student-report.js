@@ -44,9 +44,10 @@ const StudentReport = (() => {
         rowHeight: 83,
         titleSize: 19,
         detailSize: 17,
-        items: internshipAlternatives.map(({ company, programName, trainingFormat, deadline, url }) => ({
-          title: `프로그램 ${programName}`,
-          details: [`주관 ${company} · ${deadline}`, `교육방식 ${trainingFormat}`],
+        detailTop: 22,
+        items: internshipAlternatives.map(({ company, programName, organizer, trainingFormat, deadline, url }) => ({
+          title: `기업명 ${company}`,
+          details: [`프로그램 ${programName}`, `주관 ${organizer} · ${deadline}`, `교육방식 ${trainingFormat}`],
           url
         }))
       },
@@ -219,11 +220,14 @@ const StudentReport = (() => {
     }
     internships.forEach((item, index) => {
       const row = y + 52 + index * 49;
+      linkText(`기업명 ${item.company} · 프로그램 ${item.programName}`, item.url, internshipX, row, 20, internshipTextWidth);
       ctx.textAlign = "right";
-      const deadlineWidth = text(item.deadline, internshipX + internshipTextWidth, row + 3, 17, { color: muted });
+      const deadlineWidth = text(item.deadline, internshipX + internshipTextWidth, row + 24, 17, { color: muted });
       ctx.textAlign = "left";
-      linkText(`프로그램 ${item.programName}`, item.url, internshipX, row, 21, internshipTextWidth - deadlineWidth - 14);
-      text(`주관 ${item.company} · 교육방식 ${item.trainingFormat} · ${item.trackName}`, internshipX, row + 24, 18, { color: muted, maxWidth: internshipTextWidth });
+      text(`주관 ${item.organizer} · 교육방식 ${item.trainingFormat}`, internshipX, row + 24, 17, {
+        color: muted,
+        maxWidth: internshipTextWidth - deadlineWidth - 14
+      });
     });
 
     const employmentX = left + internshipWidth + 18;
@@ -245,7 +249,7 @@ const StudentReport = (() => {
         if (index >= extraColumns && index % extraColumns === 0) box(left, row - 7, width, 1, rule);
         linkText(item.title, item.url, x, row, section.titleSize, columnWidth);
         item.details.forEach((detail, index) => {
-          text(detail, x, row + 27 + index * 22, section.detailSize, { color: muted, maxWidth: columnWidth });
+          text(detail, x, row + (section.detailTop ?? 27) + index * (section.detailSize + 1), section.detailSize, { color: muted, maxWidth: columnWidth });
         });
       });
       y += section.height;

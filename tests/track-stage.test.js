@@ -151,7 +151,7 @@ test("인턴 추천은 확인한 공고 중 추천 트랙과 마감 조건이 �
   const options = {
     status: "ready",
     postings: [
-      { company: "지원 가능 기업", title: "AI 인턴", trackIds: ["cloud"], url: "https://example.com/open", closesAt: null },
+      { company: "지원 가능 기업", title: "AI 인턴", programName: "장기현장실습(II)", organizer: "학점연계", trackIds: ["cloud"], url: "https://example.com/open", closesAt: null, location: "부산" },
       { company: "마감 기업", title: "AI 인턴", trackIds: ["cloud"], url: "https://example.com/closed", closesAt: "2026-12-22T00:00:00Z" },
       { company: "다른 트랙 기업", title: "로봇 인턴", trackIds: ["physical"], url: "https://example.com/other", closesAt: null }
     ]
@@ -160,9 +160,11 @@ test("인턴 추천은 확인한 공고 중 추천 트랙과 마감 조건이 �
   assert.deepEqual(Array.from(recommendations.internships, (item) => item.company), ["지원 가능 기업"]);
   const markup = renderInternshipResults(recommendations);
   assert.match(markup, /접수 중/);
-  assert.match(markup, /<dt>프로그램<\/dt><dd><a [^>]+>AI 인턴 ↗<\/a>/);
-  assert.match(markup, /<dt>주관<\/dt><dd>지원 가능 기업<\/dd>/);
-  assert.match(markup, /<dt>교육방식<\/dt><dd>공식 공고 확인<\/dd>/);
+  assert.match(markup, /<dt>기업명<\/dt><dd><a href="https:\/\/example\.com\/open" [^>]+>지원 가능 기업 ↗<\/a>/);
+  assert.match(markup, /<dt>프로그램<\/dt><dd>장기현장실습\(II\)<\/dd>/);
+  assert.match(markup, /<dt>주관<\/dt><dd><span class="badge">학점연계<\/span><\/dd>/);
+  assert.deepEqual(Array.from(markup.matchAll(/<dt>(.*?)<\/dt>/g), (match) => match[1]),
+    ["기업명", "프로그램", "주관", "교육방식", "근무지", "접수 마감"]);
   assert.doesNotMatch(markup, /마감 기업|다른 트랙 기업/);
 });
 
