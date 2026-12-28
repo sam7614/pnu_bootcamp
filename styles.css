@@ -165,10 +165,21 @@ button {
 .navigation-dock .icon,
 .nav-short { display: none; }
 .nav-button:hover { background: #ffffff25; }
-.nav-button[aria-current="page"] {
+.nav-button[aria-current] {
   color: var(--text);
   background: #fffaf4;
   box-shadow: 0 3px 10px #271a1833;
+}
+
+.section-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.section-navigation .segment {
+  min-height: 42px;
 }
 
 :focus-visible {
@@ -4753,7 +4764,7 @@ button {
 
   .navigation-dock .nav-list {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
   }
 
@@ -4899,6 +4910,7 @@ button {
   .student-tools { display: none !important; }
   .app-shell[data-page="recommend"] .navigation,
   .app-shell[data-page="recommend"] .topbar,
+  .app-shell[data-page="recommend"] .section-navigation,
   .app-shell[data-page="recommend"] #global-search-results-slot,
   .app-shell[data-page="recommend"] .page-heading-tools,
   .app-shell[data-page="recommend"] .page-heading-copy > p,
